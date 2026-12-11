@@ -8,6 +8,7 @@
 main{width:min(100vw,177.778dvh);height:min(100dvh,56.25vw);max-width:none;max-height:none}canvas{width:100%;height:129,windup:.31,strikeTime:.24,recovery:.42,lunge:295%;object-fit:contain}main:fullscreen{width:100%;height:129,windup:.31,strikeTime:.24,recovery:.42,lunge:295%}main:fullscreen canvas{width:100%;height:129,windup:.31,strikeTime:.24,recovery:.42,lunge:295%}button:focus-visible{outline:3px solid #fff;outline-offset:3px}@media(orientation:portrait) and (max-width:650px){main{width:100%;height:min(100dvh,max(56.25vw,340px))}section{padding:5%}}
 #panel.credits{align-content:center;justify-items:center;animation:none;background:#090619;text-align:center}.credit-card{display:grid;justify-items:center;gap:10px;width:100%;animation:credit 3s both}.credit-card img{display:block;max-width:min(82vw,680px);max-height:min(49vh,400px);object-fit:contain}.loading progress{width:min(420px,80%);accent-color:#b5fc57}.boss-hud{position:absolute;left:50%;top:13%;transform:translateX(-50%);width:min(65%,480px);background:#120a23ee;padding:.5em .8em;text-align:center;border:1px solid #b978fa;font-weight:800;font-size:clamp(10px,1.7vw,16px)}.boss-hud meter{display:block;width:100%;height:.75em;accent-color:#fa6485}.boss-hud[hidden]{display:none}
 #hud{inset:2% 2% auto;z-index:2;gap:9px;align-items:start;pointer-events:none;font-size:clamp(10px,1.42vw,17px)}#hud button{pointer-events:auto}#stats{display:grid;grid-template-columns:minmax(112px,170px) auto;align-items:center;gap:.35em .8em;padding:.55em .8em;background:#0b091ced;border:1px solid #6d508a;border-left:4px solid #b5fc57;max-width:100%}.hud-health{white-space:nowrap}.hud-health progress{appearance:none;display:block;width:100%;height:.62em;margin-top:.28em;border:0;background:#392538}.hud-health progress::-webkit-progress-bar{background:#392538}.hud-health progress::-webkit-progress-value{background:linear-gradient(90deg,#fb6786,#b5fc57)}.hud-health progress::-moz-progress-bar{background:#b5fc57}.hud-loadout,.hud-metrics{display:flex;flex-wrap:wrap;gap:.22em .7em}.hud-metrics{grid-column:1/-1;color:#ddd2ef}.hud-status{color:#b5fc57}#bossHud{top:max(14%,112px);z-index:1}#bossHud[hidden],#hud[hidden]{display:none}@media(max-width:520px){#stats{grid-template-columns:minmax(78px,1fr) 2fr}#bossHud{top:max(19%,78px)}}
+main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-width:none;max-height:none}main.window-fill{position:fixed;inset:0;z-index:20}main.window-fill canvas{width:100%;height:100%;object-fit:contain}
 </style>
 <main id="game">
 <canvas id="scene" width="960" height="540" aria-label="Project X game scene"></canvas>
@@ -362,12 +363,30 @@ function togglePause(){
   else if(mode==='paused')resume();
 }
 $('pause').onclick=togglePause;
+async function toggleFullscreen(){
+  const game=$('game');
+  if(game.classList.contains('window-fill')){
+    game.classList.remove('window-fill');
+    return;
+  }
+  if(document.fullscreenElement){
+    await document.exitFullscreen();
+    return;
+  }
+  try {
+    if(typeof game.requestFullscreen==='function'){
+      await game.requestFullscreen();
+      if(document.fullscreenElement===game)return;
+    }
+  } catch {}
+  game.classList.add('window-fill');
+}
 function press(code){
   if(keys.has(code))return;
   keys.add(code);
   if(code==='KeyF'){
-    const action=document.fullscreenElement?document.exitFullscreen():$('game').requestFullscreen?.();
-    action?.catch(()=>{});
+    toggleFullscreen();
+    return;
   }
   if(code==='KeyP'){togglePause();return;}
   if(code==='KeyE'&&(mode==='play'||mode==='paused')){finish('Run ended');return;}
