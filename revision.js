@@ -1,7 +1,7 @@
 const bossAttackArt=new Image(),enemyMotionArt=new Image(),classicMotionArt=new Image();
 const xCostumeMoves=new Image(),emmyCostumeMoves=new Image(),rewardCostumeMoves=new Image();
 const castArt=[new Image(),new Image(),new Image()];
-const monarchArt=new Image();
+const monarchArt=new Image(),relayPortraitArt=new Image();
 const revisionLoads=()=>[
   ()=>preload(bossAttackArt,bossAttackAsset),
   ()=>preload(enemyMotionArt,enemyMotionAsset),
@@ -10,7 +10,7 @@ const revisionLoads=()=>[
   ()=>preload(emmyCostumeMoves,emmyCostumeAsset),
   ()=>preload(rewardCostumeMoves,rewardCostumeAsset),
   ()=>preload(castArt[0],castAAsset),()=>preload(castArt[1],castBAsset),()=>preload(castArt[2],castCAsset),
-  ()=>preload(monarchArt,monarchAsset)
+  ()=>preload(monarchArt,monarchAsset),()=>preload(relayPortraitArt,relayPortraitAsset)
 ];
 function shopSprite(i,name){
   return '<img class="shop-sprite" src="'+shopItemUrls[i]+'" alt="'+name+'" width="112" height="84">';
@@ -77,7 +77,11 @@ function comicFrame(scene){
     return [comicAPanels,scene.prologue??0];
   }
   const c=chapters[chapter],speaker=scene.speaker.split(',')[0];
-  if(speaker===chapterMini(c).name)return chapter===0?[abductionPanels,2]:[miniComicPanels,chapter];
+  if(speaker===chapterMini(c).name){
+    if(chapter===0)return [abductionPanels,2];
+    if(chapter===2)return [correctedPanels,0];
+    return [miniComicPanels,chapter];
+  }
   if(scene.frame==='departure')return [transitionPanels,chapter];
   const sceneType=scene.frame||(speaker===c.demon?'demon':speaker===c.boss.name?'boss':'investigation');
   if(chapter===8){
@@ -85,6 +89,7 @@ function comicFrame(scene){
   }
   const position=({entry:0,boss:1,demon:2,ritual:2,investigation:chapter===2||chapter===3?1:2,departure:2})[sceneType]??1;
   if(chapter<=1)return [comicAPanels,3+chapter*3+position];
+  if(chapter===3&&position===1)return [correctedPanels,1];
   if(chapter<=4)return [comicBPanels,(chapter-2)*3+position];
   return [comicCPanels,(chapter-5)*3+position];
 }
@@ -94,6 +99,7 @@ const animeCastNames=[
   ['Diver Harker','The Raven Acolyte','The Ash Guardian','Director Sable','Archivist Marr','Engineer Cairn','Prelate Vesper','Dr. Oren','The Drowned Voice','The Bellwing','The Red Sovereign']
 ];
 function fullAnimePortrait(name){
+  if(name==='Relay'&&relayPortraitArt.naturalWidth)return [relayPortraitArt,relayPortraitFrames,0];
   const monarch=['The Drowned Voice','The Bellwing','The Red Sovereign'].indexOf(name);
   if(monarch>=0&&monarchArt.naturalWidth)return [monarchArt,monarchFrames,monarch];
   for(const [i,names] of animeCastNames.entries()){
@@ -295,6 +301,7 @@ function bossPoseLoads(){
     ()=>preload(jumpXArt,jumpXAsset),()=>preload(jumpEmmyArt,jumpEmmyAsset)];
 }
 function animatedBoss(e){
+  if(e.kind===bosses[0])return null;
   const n=bossEffectIndex(e);
   if(n<0)return null;
   const group=n<4?0:n<9?1:n<13?2:n<18?3:4;
