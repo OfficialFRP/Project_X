@@ -14,6 +14,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 #speech{position:absolute;z-index:3;left:3%;bottom:7%;display:grid;grid-template-columns:minmax(54px,108px) minmax(0,1fr);align-items:center;gap:10px;width:min(68%,575px);background:#140f28d9;border:1px solid #9e8dc3;border-radius:13px;padding:8px;pointer-events:none}#speech[hidden]{display:none}#speech .comic-image{width:100%;height:64px;box-shadow:none;border:1px solid #8f80a5}#speech p{margin:2px 0 0;font-size:clamp(10px,1.5vw,15px)}.portrait{display:block;width:100%;height:min(20vh,138px);object-fit:contain;background:radial-gradient(ellipse at bottom,#58497980,transparent 70%),#140f23;border:1px solid #49375f}.skin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;width:100%;margin:0 0 12px}.skin-grid article{--deck:#8f72ae}.achievement-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 12px;margin:0 0 14px;padding-left:19px}.achievement-list li{font-size:.78em;color:#d9cae9}.roster-grid article .portrait{max-width:210px}.board-panel{overflow:auto}@media(max-width:600px){#speech{bottom:16%;width:91%;grid-template-columns:57px 1fr}.portrait{height:96px}}
 #speech:after{content:"";position:absolute;bottom:-8px;left:29px;width:15px;height:15px;background:#140f28d9;border-right:1px solid #9e8dc3;border-bottom:1px solid #9e8dc3;transform:rotate(45deg)}
 .portrait-button{display:block;width:100%;padding:0;border:1px solid #715687;background:#140f23}.portrait-button:hover,.portrait-button:focus-visible{border-color:#b5fc57;background:#312241}.portrait-button .portrait{border:0}.sprite-viewer{width:min(680px,92vw);max-height:90dvh;padding:12px;background:#151024;color:#fff;border:1px solid #b492db;box-shadow:0 14px 65px #000a}.sprite-viewer::backdrop{background:#080611cc}.sprite-viewer header{display:flex;align-items:center;justify-content:space-between;gap:10px}.sprite-viewer h2{font-size:1.25rem;margin:0}.sprite-viewport{position:relative;overflow:hidden;height:min(54dvh,440px);background:radial-gradient(ellipse,#3b2d53,#141020 70%);border:1px solid #4a3962;cursor:grab;touch-action:none}.sprite-viewport.dragging{cursor:grabbing}.sprite-viewport canvas{position:absolute;left:50%;top:50%;width:auto;height:auto;aspect-ratio:auto;image-rendering:pixelated;pointer-events:none;max-width:none;max-height:none;background:none}.sprite-viewer nav{margin:.6rem 0 0}.sprite-viewer output{align-self:center;color:#e2d3ef}
+#panel nav button,#panel>button{border-radius:11px}#panel:not(.story-panel) h1.project-title{font-family:Impact,'Arial Black',sans-serif;font-style:italic;font-size:clamp(3rem,12vw,9.6rem);letter-spacing:-.05em;line-height:.95;color:#f0dcff;text-shadow:2px 3px #7e3ecd,5px 8px #221137;transform:skew(-6deg);margin:0 0 .22em}h1.project-title span{color:#c5ff77;text-shadow:2px 3px #568328,5px 8px #221137}.character-portraits{display:grid;grid-template-columns:1fr 1fr;gap:5px}.character-portraits .portrait{height:min(15vh,118px)}.credit-card a{color:#c4ffab;z-index:2}.credit-card img{width:min(78vw,840px);height:min(52dvh,430px);object-fit:contain}.credit-card img[alt*="Feather"]{transform:scale(1.09)}.map-sites button{min-width:23%;max-width:31%;font-size:clamp(8px,1.5vw,16px)}.anime-view canvas{image-rendering:auto}
 </style>
 <main id="game">
 <canvas id="scene" width="960" height="540" aria-label="Project X game scene"></canvas>
@@ -42,6 +43,11 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="story-actors.js"></script>
 <script src="feature-art.js"></script>
 <script src="reward-art.js"></script>
+<script src="expansion-districts.js"></script>
+<script src="expansion-sprites.js"></script>
+<script src="expansion-portraits.js"></script>
+<script src="expansion-scenes.js"></script>
+<script src="expansion.js"></script>
 <script src="features.js"></script>
 <script src="story-mode.js"></script>
 <script>
@@ -57,6 +63,7 @@ const spriteFrames=[[0, 0, 114, 153], [160, 0, 133, 153], [320, 0, 141, 153], [4
 
 
 
+/* NEW_ART */
 const $ = id => document.getElementById(id);
 const canvas = $('scene'), ctx = canvas.getContext('2d');
 const W = canvas.width, H = canvas.height, street = 480;
@@ -79,17 +86,17 @@ const foes = [
   {name:'Alley lookout', hp:54, color:'#57848a', speed:96, hit:12, reach:34},
   {name:'Feral pit bull', hp:47, color:'#c0936c', speed:156, hit:16, reach:42, dog:true}
 ];
-const MAX_HEALTH=200;
+const MAX_HEALTH=200, CHARGE_TIME=.5;
 const CROW_HP=48,CROW_COOLDOWN=3,CROW_RETURN=10;
 const roofFoes=[
   {name:'Knife Stalker',hp:57,color:'#da657b',speed:111,hit:13,reach:42,weapon:'knife',sprite:0},
   {name:'Crossbow Watcher',hp:71,color:'#8bdcb5',speed:78,hit:16,reach:49,weapon:'bolt',sprite:1}
 ];
 const bosses=[
-  {name:'Rime',hp:422,color:'#77d9fc',speed:104,hit:26,reach:68,weakness:0,height:125,windup:.48,strikeTime:.19,recovery:.60,lunge:185},
-  {name:'Kiln',hp:472,color:'#ff9a6c',speed:127,hit:29,reach:70,weakness:1,height:130,windup:.41,strikeTime:.23,recovery:.54,lunge:260},
-  {name:'Relay',hp:438,color:'#d492ff',speed:112,hit:24,reach:68,weakness:2,height:129,windup:.31,strikeTime:.24,recovery:.42,lunge:295},
-  {name:'Bastion',hp:525,color:'#bad584',speed:86,hit:33,reach:78,weakness:3,height:135,windup:.53,strikeTime:.28,recovery:.65,lunge:215}
+  {name:'Rime',hp:575,color:'#77d9fc',speed:104,hit:26,reach:68,weakness:0,height:125,windup:.48,strikeTime:.19,recovery:.60,lunge:185},
+  {name:'Kiln',hp:635,color:'#ff9a6c',speed:127,hit:29,reach:70,weakness:1,height:130,windup:.41,strikeTime:.23,recovery:.54,lunge:260},
+  {name:'Relay',hp:595,color:'#d492ff',speed:112,hit:24,reach:68,weakness:2,height:129,windup:.31,strikeTime:.24,recovery:.42,lunge:295},
+  {name:'Bastion',hp:715,color:'#bad584',speed:86,hit:33,reach:78,weakness:3,height:135,windup:.53,strikeTime:.28,recovery:.65,lunge:215}
 ];
 const rand = (min,max) => min + Math.random()*(max-min);
 const clamp = (v,min,max) => Math.max(min,Math.min(v,max));
@@ -100,12 +107,12 @@ const achievements = [
   {id:'swing',name:'Aerial Route',detail:'Release a grapple in midair'},
   {id:'crow',name:'Bird of Prey',detail:'Land a crow attack'},
   {id:'distance',name:'Night Runner',detail:'Travel 100 m'},
-  {id:'collector',name:'Full Deck',detail:'Own all four decks'},...extendedAchievements
+  {id:'collector',name:'Full Deck',detail:'Own all four decks'},...extendedAchievements,...expansionCashAchievements
 ];
 const skins = [
   {name:'Original',filter:'none'},
-  {name:'Midnight',filter:'hue-rotate(38deg) saturate(1.45)'},
-  {name:'Copper',filter:'sepia(.52) saturate(1.5)'},...[...extraSkins,...rewardSkins].map(skin=>({...skin,filter:'none'}))
+  {name:'Retired',filter:'none',retired:true},
+  {name:'Retired',filter:'none',retired:true},...[...extraSkins,...rewardSkins].map(skin=>({...skin,filter:'none'}))
 ];
 const newProfile = name => ({name,cash:0,owned:[0],deck:0,weapons:[],weapon:-1,crowAuto:true,storyCleared:[],achievementPayouts:[],shoes:[0],shoe:0,best:0,sound:true,skin:0,achievements:[]});
 let slots=[null,null,null], slot=0, profile=newProfile('Player');
@@ -117,6 +124,7 @@ try {
     slot=clamp(Number(stored.slot)||0,0,2);
   }else if(legacy){slots[0]={...newProfile('Player 1'),...legacy};}
   profile=slots[slot]||profile;
+  if(skins[profile.skin]?.retired)profile.skin=0;
 } catch {}
 function save(){
   if(!slots[slot])return;
@@ -144,6 +152,7 @@ function applyKingUnlocks(){
 function activate(index,name){
   slot=index;
   profile=slots[index]||newProfile(name);
+  if(skins[profile.skin]?.retired)profile.skin=0;
   slots[index]=profile;
   applyKingUnlocks();
   payAchievements();
@@ -242,7 +251,7 @@ function playAudio(){
     }
   }
 }
-const controls='← → or A/D move · ↑ / Space triple jump · ↑ at ladder climb · ↓ crouch / crawl · ↓↓ drop · G grapple / release · ↑↓ slide on rope · B card (hold to charge) · T cycle owned decks · V punch · C kick · X weapon · Z tap swoop / hold block / double tap with 10+ crows · 1–4 weapons · 5–8 decks · M mask · E end run · P pause · F fullscreen';
+const controls='← → or A/D move · ↑ / Space jump · ↑ at ladder climb · ↓ crouch / crawl · ↓↓ drop · G grapple · Double-tap direction to sprint · B card (hold to charge) · T cycle owned decks · V punch · C kick · X weapon · Z tap swoop / hold block / double tap with 10+ crows · 1–4 weapons · 5–8 decks · M mask · E end run · P pause · F fullscreen';
 function show(view){
   page=view;
   const panel=$('panel');
@@ -258,7 +267,7 @@ function show(view){
   if(view==='menu'){
     run=null;
     mode='menu';
-    panel.innerHTML='<p class="tag">Free Run</p><h1>Project_X</h1><nav><button data-go="play" class="primary">Free Run</button><button data-go="story">Story Mode</button><button data-go="shop">Shop</button><button data-go="saves">Save Files</button><button data-go="unlocks">Achievements & Skins</button><button data-go="characters">Characters</button><button data-go="board">Story Board</button><button data-go="credits">Credits</button><button data-go="sound">Sound '+(profile.sound?'On':'Off')+'</button></nav><p>'+controls+'</p><p>Best '+profile.best+' m · Wallet $'+profile.cash+' · '+(slots[slot]?'Save '+(slot+1):'No save selected')+'</p>';
+    panel.innerHTML='<h1 class="project-title">Project<span>_X</span></h1><nav><button data-go="play" class="primary">Free Run</button><button data-go="story">Story Mode</button><button data-go="shop">Shop</button><button data-go="saves">Save Files</button><button data-go="unlocks">Achievements & Skins</button><button data-go="characters">Characters</button><button data-go="board">Story Board</button><button data-go="credits">Credits</button><button data-go="sound">Sound '+(profile.sound?'On':'Off')+'</button></nav><p>'+controls+'</p><p>Best '+profile.best+' m · Wallet $'+profile.cash+' · '+(slots[slot]?'Save '+(slot+1):'No save selected')+'</p>';
   } else if(view==='credits'){
     credit();
   } else if(view==='saves'){
@@ -276,16 +285,18 @@ function show(view){
     storyMap();
   } else if(view==='characters'){
     rosterMenu();
-  } else if(view==='shop'){
+  } else if(view==='shop'||view==='pause-shop'){
     panel.style.alignContent='safe center';
+    if(view==='pause-shop')mode='paused';
     const weapons=gear.map((w,i)=>'<article style="--deck:#f3bd78"><b>'+w.name+'</b><small>'+w.damage+' damage · Key '+(i+1)+'</small><button data-weapon="'+i+'" '+(profile.weapon===i?'disabled':'')+'>'+(profile.weapon===i?'Equipped':profile.weapons.includes(i)?'Equip':'Buy $'+w.price)+'</button></article>').join('');
-    panel.innerHTML='<h2>Shop · $'+profile.cash+'</h2><div class="decks">'+decks.map((d,i)=>'<article style="--deck:'+d.color+'"><b>'+d.name+'</b><small>'+d.power+' · '+d.detail+'</small><small>52 cards at run start</small><button data-deck="'+i+'" '+(profile.deck===i?'disabled':'')+'>'+(profile.deck===i?'Equipped':profile.owned.includes(i)?'Equip':'Buy $'+d.price)+'</button></article>').join('')+'</div><div class="decks" aria-label="Melee weapons">'+weapons+'</div>'+shoeShop()+'<button data-go="menu">Back to title</button>';
+    panel.innerHTML='<h2>Shop · $'+profile.cash+'</h2><div class="decks">'+decks.map((d,i)=>'<article style="--deck:'+d.color+'"><b>'+d.name+'</b><small>'+d.power+' · '+d.detail+'</small><small>52 cards at run start</small><button data-deck="'+i+'" '+(profile.deck===i?'disabled':'')+'>'+(profile.deck===i?'Equipped':profile.owned.includes(i)?'Equip':'Buy $'+d.price)+'</button></article>').join('')+'</div><div class="decks" aria-label="Melee weapons">'+weapons+'</div>'+shoeShop()+(view==='pause-shop'?'<h2>Skins</h2>'+skinList()+'<button data-go="paused">Back to pause</button>':'<button data-go="menu">Back to title</button>');
+    if(view==='pause-shop')paintSkinPreviews();
   } else if(view==='paused'){
     mode='paused';
-    panel.innerHTML='<h2>Paused</h2><nav><button data-go="resume" class="primary">Resume</button><button data-go="end">End Run</button><button data-go="crow-auto">Crow auto-attack '+(profile.crowAuto?'On':'Off')+' </button></nav>';
+    panel.innerHTML='<h2>Paused</h2><nav><button data-go="resume" class="primary">Resume</button><button data-go="pause-shop">Shop & Skins</button><button data-go="end">End Run</button><button data-go="crow-auto">Crow auto-attack '+(profile.crowAuto?'On':'Off')+' </button></nav>';
   } else if(view==='result'){
     mode='result';
-    panel.innerHTML='<p class="tag">Free Run</p><h2>'+run.reason+'</h2><p>'+run.distance+' m · '+run.defeated+' defeated · '+run.bossDefeated+' mini-bosses · $'+run.cash+' banked</p><nav><button class="primary" data-go="retry">Run Again</button><button data-go="menu">Main Menu</button><button data-go="shop">Shop</button></nav>';
+    panel.innerHTML='<p class="tag">'+(run.story?'Story Mode · '+chapters[run.story.index].title:'Free Run')+'</p><h2>'+run.reason+'</h2><p>'+run.distance+' m · '+run.defeated+' defeated · '+run.bossDefeated+' mini-bosses · $'+run.cash+' banked</p><nav><button class="primary" data-go="retry">Run Again</button><button data-go="menu">Main Menu</button><button data-go="shop">Shop</button></nav>';
   }
 }
 function closeCredits(){
@@ -306,6 +317,7 @@ function credit(index=0){
   panel.innerHTML='<div class="credit-card"><h2>'+caption+'</h2></div><nav><button class="primary" data-go="next-credit">Continue</button><button class="skip-anywhere" data-go="menu">Click anywhere to skip</button></nav>';
   const logo=creditImages[index];
   if(logo.naturalWidth){logo.alt=caption;panel.querySelector('.credit-card').prepend(logo);}
+  if(index===1)panel.querySelector('.credit-card').insertAdjacentHTML('beforeend','<a href="https://www.inspireclothing.art/" target="_blank" rel="noopener noreferrer">www.inspireclothing.art</a>');
   if(index===0&&profile.sound&&creditMusic?.readyState>=2){
     creditMusic.currentTime=0;
     creditMusic.volume=.34;
@@ -314,6 +326,7 @@ function credit(index=0){
   creditTimer=setTimeout(()=>credit(index+1),3000);
 }
 function skinUnlocked(i){
+  if(skins[i]?.retired)return false;
     if(i===0||king())return true;
   if(i>=8)return profile.achievements.includes(rewardSkins[i-8]?.achievement);
   if(i>=3)return chaptersCleared()>=extraSkins[i-3].chapter;
@@ -325,7 +338,7 @@ function play(){
   applyKingUnlocks();
   payAchievements();
   save();
-  run={masked:false,downTap:-Infinity,dropCandidate:null,dropPlatform:null,surface:null,airTrick:0,throwAnim:null,pendingCards:[],x:135,y:street,vx:0,vy:0,face:1,jumps:0,hp:MAX_HEALTH,lives:3,respawn:0,ammo:52,cash:0,distance:0,defeated:0,bossDefeated:0,nextBoss:20,arena:null,enemyShots:[],anchors:[],buildings:[],flock:[makeCrow(true,86,370)],weapon:profile.weapon,crowHold:null,crowGuard:false,crowTapAt:null,jumpHold:null,speechUntil:0,cam:0,camY:0,time:0,loadedSections:new Set(),step:0,inv:0,flip:0,charge:null,attack:null,grapple:null,platforms:[],enemies:[],loot:[],shots:[],fx:[]};
+  run={masked:false,downTap:-Infinity,dropCandidate:null,dropPlatform:null,surface:null,airTrick:0,throwAnim:null,pendingCards:[],x:135,y:street,vx:0,vy:0,face:1,jumps:0,hp:MAX_HEALTH,lives:3,respawn:0,ammo:52,cash:0,distance:0,defeated:0,crowKills:0,grappleUses:0,sprint:0,lastDirection:{left:-Infinity,right:-Infinity},decksUsed:new Set([profile.deck]),bossDefeated:0,nextBoss:20,arena:null,enemyShots:[],anchors:[],buildings:[],flock:[makeCrow(true,86,370)],weapon:profile.weapon,crowHold:null,crowGuard:false,crowTapAt:null,speechUntil:0,cam:0,camY:0,time:0,loadedSections:new Set(),step:0,inv:0,flip:0,charge:null,attack:null,grapple:null,platforms:[],enemies:[],loot:[],shots:[],fx:[]};
   resume();
 }
 function resume(){
@@ -333,10 +346,10 @@ function resume(){
   $('panel').hidden=true;
   $('hud').hidden=false;
   $('touch').hidden=false;
-  if(run.speechUntil>run.time)$('speech').hidden=false;
+  if(run?.speechUntil>run.time)$('speech').hidden=false;
 }
 function finish(reason){
-  if(!['play','paused'].includes(mode))return;
+  if(!['play','paused','story-dialogue'].includes(mode))return;
   profile.cash+=run.cash;
   if(!run.story)profile.best=Math.max(profile.best,run.distance);
   run.reason=reason;
@@ -352,7 +365,7 @@ $('panel').addEventListener('submit',event=>{
 });
 $('panel').addEventListener('click',event=>{
   const button=event.target.closest('button');
-  if(!button){if(mode==='credits')closeCredits();return;}
+  if(!button){if(mode==='credits'&&!event.target.closest('a'))closeCredits();return;}
   unlockAudio();
   if(button.dataset.slot!==undefined){
     const index=Number(button.dataset.slot);
@@ -366,10 +379,11 @@ $('panel').addEventListener('click',event=>{
   }
   if(button.dataset.skin!==undefined){
     const skin=Number(button.dataset.skin);
-    if(skinUnlocked(skin)){profile.skin=skin;save();show(page==='characters'?'characters':'unlocks');}
+    if(skinUnlocked(skin)){profile.skin=skin;save();show(page==='characters'?'characters':page==='pause-shop'?'pause-shop':'unlocks');}
     return;
   }
   if(button.dataset.viewSkin!==undefined){const i=Number(button.dataset.viewSkin);openSpriteViewer(skins[i].name,skinSprite(i));return;}
+  if(button.dataset.viewAnime!==undefined){const i=Number(button.dataset.viewAnime);openSpriteViewer(rosterEntries[i].name,animePortrait(i),true);return;}
   if(button.dataset.viewRoster!==undefined){const i=Number(button.dataset.viewRoster);openSpriteViewer(button.getAttribute('aria-label').replace(/^View /,''),rosterSprite(i));return;}
   if(button.dataset.shoe!==undefined){buyShoe(Number(button.dataset.shoe));return;}
   if(button.dataset.board!==undefined){storyBoard(boardIndex+Number(button.dataset.board));return;}
@@ -386,7 +400,7 @@ $('panel').addEventListener('click',event=>{
       if(profile.weapons.length===gear.length)unlock('arsenal');
     }
     equipWeapon(i);
-    show('shop');
+    show(page==='pause-shop'?'pause-shop':'shop');
     return;
   }
   if(button.dataset.deck!==undefined){
@@ -399,7 +413,7 @@ $('panel').addEventListener('click',event=>{
     }
     profile.deck=i;
     save();
-    show('shop');
+    show(page==='pause-shop'?'pause-shop':'shop');
     return;
   }
   if(button.dataset.chapter!==undefined){beginStory(Number(button.dataset.chapter));return;}
@@ -417,7 +431,7 @@ $('panel').addEventListener('click',event=>{
 });
 function togglePause(){
   keys.clear();
-  if(mode==='play'){run.charge=null;run.jumpHold=null;run.crowHold=null;run.crowGuard=false;run.crowTapAt=null;show('paused');}
+  if(mode==='play'){run.charge=null;run.crowHold=null;run.crowGuard=false;run.crowTapAt=null;show('paused');}
   else if(mode==='paused')resume();
 }
 $('pause').onclick=togglePause;
@@ -447,15 +461,26 @@ function press(code){
     return;
   }
   if(code==='KeyP'){togglePause();return;}
-  if(code==='KeyE'&&(mode==='play'||mode==='paused')){finish('Run ended');return;}
+  if(code==='KeyE'){
+    if(page==='pause-shop')show('paused');
+    else if(mode==='play'||mode==='paused'||mode==='story-dialogue')finish('Run ended');
+    else if(mode==='credits')closeCredits();
+    else if(mode!=='loading'&&page!=='menu'){pendingChapter=null;show(page==='result'&&run?.story?'story':'menu');}
+    return;
+  }
   if(mode==='play'&&code==='KeyM'){run.masked=!run.masked;if(run.masked)unlock('mask');sound('mask');return;}
   if(mode==='play'&&!run.grapple&&(code==='ArrowDown'||code==='KeyS'))tryDrop();
   if(!['play','loading'].includes(mode)&&menuKey(code))return;
   if(mode!=='play')return;
+  const horizontal=['ArrowLeft','KeyA'].includes(code)?-1:['ArrowRight','KeyD'].includes(code)?1:0;
+  if(horizontal){
+    const name=horizontal<0?'left':'right';
+    if(run.time-run.lastDirection[name]<=.26){run.sprint=horizontal;unlock('sprint');}
+    else if(run.sprint!==horizontal)run.sprint=0;
+    run.lastDirection[name]=run.time;
+  }
   if(code==='Space'||code==='ArrowUp'&&!run.grapple){
-    const attached=Boolean(run.grapple);
     if(code==='Space'||!findLadder(run,-1))jump();
-    if(!attached)run.jumpHold={key:code,at:run.time};
   }
   if(code==='KeyB'&&run.ammo>0)run.charge=run.time;
   if(code==='KeyV')swing('punch');
@@ -466,7 +491,7 @@ function press(code){
   if(/^Digit[1-4]$/.test(code))equipWeapon(Number(code.at(-1))-1);
   if(/^Digit[5-8]$/.test(code)){
     const i=Number(code.at(-1))-5;
-    if(profile.owned.includes(i)){profile.deck=i;save();}
+    if(profile.owned.includes(i)){profile.deck=i;run.decksUsed.add(i);if(run.decksUsed.size>=3)unlock('specials');save();}
     else run.notice={text:decks[i].name+' is locked · Visit the shop',t:1.8};
   }
   if(code==='KeyQ'&&profile.weapons.length)equipWeapon(profile.weapons[(profile.weapons.indexOf(run.weapon)+1)%profile.weapons.length]);
@@ -481,7 +506,7 @@ function equipWeapon(i){
     return;
   }
   profile.weapon=i;
-  if(mode==='play')run.weapon=i;
+  if(mode==='play'||mode==='paused')run.weapon=i;
   save();
 }
 function menuKey(code){
@@ -535,21 +560,22 @@ function jump(){
     run.jumps=1;
   }else if(run.jumps<jumpLimit()){
     run.vy=run.jumps===0?-515:run.jumps===1?-490:-455;
-    if(run.jumps>0){run.flip=.36;run.flipDirection=run.jumps===2?-1:1;}
+    if(run.jumps>0&&(keys.has('ArrowDown')||keys.has('KeyS'))){run.flip=.36;run.flipDirection=run.jumps===2?-1:1;}
     run.jumps++;
+    if(run.jumps>=4)unlock('noair');
   }else return;
   run.climbing=false;
   sound(run.flip>0?'flip':'jump');
 }
 function release(code, cancelled=false){
   keys.delete(code);
-  if(run?.jumpHold?.key===code)run.jumpHold=null;
+  if(run&&((run.sprint===1&&!keys.has('ArrowRight')&&!keys.has('KeyD'))||(run.sprint===-1&&!keys.has('ArrowLeft')&&!keys.has('KeyA'))))run.sprint=0;
   if(code==='KeyZ'&&mode==='play'&&run.crowHold!==null){
     if(!cancelled&&!run.crowGuard&&run.time-run.crowHold<.19)tapCrow();
     run.crowHold=null;run.crowGuard=false;
   }
   if(code!=='KeyB'||mode!=='play'||run.charge===null)return;
-  if(!cancelled)throwCard(run.time-run.charge>=1);
+  if(!cancelled)throwCard(run.time-run.charge>=CHARGE_TIME);
   run.charge=null;
 }
 addEventListener('keydown', event=>{
@@ -569,20 +595,19 @@ for(const button of document.querySelectorAll('[data-key]')){
 }
 function spawnLoot(x,y,type){run.loot.push({x,y:y-18,type,phase:rand(0,6),expiry:type==='core'?run.time+5:Infinity});}
 function build(section){
-  const base=section*760, district=(run.story?.index??-1)+1;
+  const base=section*760, district=((run.story?.index??-1)+1)%5;
   const facade=district*3+Math.floor(rand(0,3));
-  const center=base+rand(375,440), frontage=rand(330,392);
+  const center=base+407, frontage=356;
   const heights=[rand(359,377),rand(245,278),rand(127,153),rand(10,39),rand(-111,-84)];
-  const setbacks=[0,rand(26,55),rand(63,95),rand(104,139),rand(151,186)];
   const tiers=heights.map((y,i)=>{
-    const w=frontage-setbacks[i];
+    const w=frontage;
     const x=center-w*.5;
     return {x,y,w,kind:i===0?'escape':'roof',groundedBlock:true,ladder:center+(i%2===0?-36:35),foot:i===0?street:heights[i-1]};
   });
   for(const [i,tier] of tiers.entries()){
     const below=tiers[i-1];
     const shell=below||tier;
-    run.buildings.push({x:shell.x,y:tier.y,w:shell.w,bottom:below?.y??street,facade});
+    run.buildings.push({x:shell.x,y:tier.y,w:shell.w,bottom:below?.y??street,facade,tint:run.story?.index>=4?chapters[run.story.index].color:null});
     run.platforms.push(tier);
     if(i>0&&i%2===0)run.platforms.push({x:tier.x+29,y:tier.y-33,w:44,kind:'crate',baseY:tier.y,hp:26});
   }
@@ -652,7 +677,8 @@ function strike(enemy,damage,source='ranged'){
   enemy.hit=.16;
   if(enemy.hp<=0){
     if(run.story)onStoryKill(enemy);
-    if(source==='crow'){
+    if(source==='crow')run.crowKills++;
+    if(source==='crow'&&run.crowKills%2===0){
       run.flock.push(makeCrow(false,enemy.x,enemy.y-43));
       unlock('recruit');
       if(liveCrows().length>=10)unlock('flock');
@@ -660,6 +686,7 @@ function strike(enemy,damage,source='ranged'){
     }
     if(enemy.boss){
       run.bossDefeated++;
+      if(run.bossDefeated>=10)unlock('tenboss');
       if(!enemy.mainBoss)unlock('boss');
       run.arena=null;
       run.enemyShots.length=0;
@@ -674,6 +701,7 @@ function strike(enemy,damage,source='ranged'){
       if(source==='melee')unlock('fists');
       if(run.defeated>=20)unlock('twenty');
       if(run.defeated>=50)unlock('fifty');
+      if(run.defeated>=100)unlock('century');
     }
     const roll=Math.random();
     const healthChance=source==='melee'?.62:.34;
@@ -724,6 +752,7 @@ function breakCrate(obstacle,damage){
   }
 }
 function throwCard(charged){
+  if(charged)unlock('burst');
   if(run.ammo<=0)return;
   run.ammo--;
   run.pendingCards.push({charged,deck:profile.deck,face:run.face,low:run.crawling});
@@ -767,7 +796,7 @@ function updateAttack(dt){
       const ahead=(enemy.x-run.x)*face;
       const strikeY=run.y-(attack.low?20:typeHeight(attack.type));
       const top=enemy.y-(enemy.kind.dog?34:72);
-      if(ahead>=-14&&ahead<weapon.range&&strikeY+10>=top&&strikeY-10<=enemy.y)strike(enemy,weapon.damage,'melee');
+      if(ahead>=-14&&ahead<weapon.range&&strikeY+10>=top&&strikeY-10<=enemy.y){const wasAlive=enemy.hp>0;strike(enemy,weapon.damage,'melee');if(wasAlive&&enemy.hp<=0){if(attack.type==='kick')unlock('kick');if(attack.type==='weapon'&&attack.weaponIndex===3)unlock('chain');}}
     }
     for(const o of run.platforms){
       const ahead=(o.x+o.w/2-run.x)*face;
@@ -787,7 +816,7 @@ function detachGrapple(){
 function grapple(){
   if(run.grapple){detachGrapple();return;}
   const r=run;
-  const surfaces=r.platforms.filter(o=>['roof','tower','escape'].includes(o.kind)&&o.y<r.y-55);
+  const surfaces=r.platforms.filter(o=>['roof','tower'].includes(o.kind)&&o.y<r.y-55);
   const still=r.jumps===0&&Math.abs(r.vx)<32&&!keys.has('ArrowRight')&&!keys.has('ArrowLeft')&&!keys.has('KeyA')&&!keys.has('KeyD');
   const overhead=surfaces.filter(o=>r.x>=o.x+13&&r.x<=o.x+o.w-13).sort((a,b)=>b.y-a.y)[0];
   let anchor;
@@ -803,7 +832,7 @@ function grapple(){
     anchor={x:r.x,y:overhead?overhead.y-12:Math.max(-28,r.y-245),platform:overhead};
     r.vx=0;r.vy=0;
   }else if(!anchor){
-    const anchors=surfaces.flatMap(o=>[.18,.5,.82].map(fraction=>({x:o.x+o.w*fraction,y:o.y-12,platform:o})));
+    const anchors=surfaces.flatMap(o=>(o.y>225?[.5]:[.18,.5,.82]).map(fraction=>({x:o.x+o.w*fraction,y:o.y-12,platform:o})));
     anchors.push(...r.anchors.filter(a=>a.y<r.y-48));
     const visible=anchors.filter(a=>Math.hypot(a.x-r.x,a.y-(r.y-64))<430);
     const score=a=>Math.hypot(a.x-r.x,a.y-r.y)+(Math.sign(a.x-r.x)===r.face?0:95);
@@ -822,6 +851,7 @@ function grapple(){
     r.vy=-222;
   }
   r.attack=null;
+  r.grappleUses++;if(r.grappleUses>=5)unlock('hooker');
   r.airTrick=.23;
   sound('grapple');
 }
@@ -979,8 +1009,8 @@ function updateFlock(dt){
       }
     }else{
       const col=index%6,row=Math.floor(index/6)%5;
-      const x=r.crowGuard?r.x+r.face*(43+col*13):r.x-r.face*(47+col*24)+Math.sin(r.time*2.2+index)*20;
-      const y=r.y-(r.crowGuard?43+row*16:80+row*24)+Math.sin(r.time*6+index)*8;
+      const x=r.crowGuard?r.x+r.face*(43+col*17):r.x-r.face*(51+col*30)+Math.sin(r.time*2.2+index)*20;
+      const y=r.y-(r.crowGuard?43+row*19:80+row*29)+Math.sin(r.time*6+index)*8;
       const follow=Math.min(1,dt*(r.crowGuard?18:7));
       bird.x+=(x-bird.x)*follow;
       bird.y+=(y-bird.y)*follow;
@@ -1006,6 +1036,7 @@ function move(dt){
     return;
   }
   if(r.climbing){
+    unlock('climber');
     r.x+=(ladder.ladder-r.x)*Math.min(1,dt*20);
     r.y=clamp(r.y+(down?1:-1)*157*dt,ladder.y,ladder.foot);
     r.vx=0;
@@ -1015,7 +1046,7 @@ function move(dt){
     r.step+=dt*9;
     return;
   }
-  const target=direction*(r.crawling?121:282);
+  const target=direction*(r.crawling?121:r.sprint===direction?450:282);
   const acceleration=r.jumps>0?1110:2050;
   r.vx+=clamp(target-r.vx,-acceleration*dt,acceleration*dt);
   const previousStep=r.step;
@@ -1103,7 +1134,7 @@ function updateBoss(enemy,dt){
       sound('foot');
       moveEnemy(enemy,0,dt);
     }else{
-      const chase=run.story&&Math.abs(dx)>W*.9?315:kind.speed;
+      const chase=run.story&&Math.abs(dx)>W*.9?365:kind.speed;
     const speed=Math.abs(dx)>kind.reach*.7||elevated&&Math.abs(dx)>24?chase*(enemy.vy!==0?1.17:1):0;
       moveEnemy(enemy,enemy.face*speed*dt,dt);
     }
@@ -1180,6 +1211,7 @@ function updateEnemyShots(dt){
 function respawnX(){
   const r=run;
   r.lives--;
+  if(r.lives>0)unlock('survive');
   if(r.lives===0){finish('X is down');return;}
   const x=clearStreetPosition(r.cam+57,r.cam+27,r.cam+140);
   const perch=r.platforms.filter(o=>['roof','tower','escape'].includes(o.kind)&&x>o.x+10&&x<o.x+o.w-10&&o.y>r.camY+85).sort((a,b)=>Math.abs(a.y-r.y)-Math.abs(b.y-r.y))[0];
@@ -1193,10 +1225,6 @@ function respawnX(){
 function update(dt){
   const r=run;
   r.time+=dt;
-  if(r.jumpHold&&r.time-r.jumpHold.at>=.26){
-    const key=r.jumpHold.key;r.jumpHold=null;
-    if(keys.has(key)&&!r.grapple)grapple();
-  }
   if(r.speechUntil&&r.time>=r.speechUntil){$('speech').hidden=true;r.speechUntil=0;}
   if(r.crowHold!==null&&r.time-r.crowHold>=.19&&!r.crowGuard){
     r.crowGuard=true;
@@ -1217,6 +1245,9 @@ function update(dt){
   }
   r.distance=Math.max(r.distance,Math.floor((r.x-135)/12));
   if(r.distance>=100)unlock('distance');
+  if(r.y<-60)unlock('rooftop2');
+  if(r.cash>=50)unlock('fiftycash');
+  if(r.cash>=200)unlock('hoard');
   if(r.notice)r.notice.t-=dt;
   for(const enemy of activeEnemies()){
     if(enemy.hp<=0)continue;
@@ -1309,7 +1340,7 @@ function update(dt){
   const boss=r.arena?.boss||r.story?.boss;
   $('bossHud').hidden=!boss;
   if(boss){$('bossName').textContent=boss.kind.name+' · Weak to '+decks[boss.kind.weakness].power;$('bossHealth').max=boss.maxHp;$('bossHealth').value=boss.hp;}
-  const meter=r.charge===null?'':r.time-r.charge>=1?' · CHARGED':' · Charging '+Math.floor((r.time-r.charge)*100)+'%';
+  const meter=r.charge===null?'':r.time-r.charge>=CHARGE_TIME?' · CHARGED':' · Charging '+Math.floor((r.time-r.charge)/CHARGE_TIME*100)+'%';
   $('hpValue').textContent=r.hp+' / '+MAX_HEALTH+' HP';
   $('hpBar').value=r.hp;
   $('hudDeck').textContent=decks[profile.deck].name+' · '+r.ammo+' ♠';
@@ -1416,6 +1447,7 @@ function drawBuilding(block){
     const [sx,sy,sw,sh]=buildingFrames[block.facade+(block.bottom===street?0:15)];
     ctx.drawImage(buildingArt,sx,sy,sw,sh,block.x,block.y,block.w,bodyHeight);
   }
+  if(block.tint)box(block.x,block.y,block.w,bodyHeight,block.tint+'20',null);
   box(block.x-4,block.y-3,block.w+8,7,'#71657e','#2b2035');
 }
 function obstacle(o){
@@ -1427,7 +1459,7 @@ function obstacle(o){
     return;
   }
   if(o.chapterProp&&storySpriteArt.naturalWidth){
-    const [sx,sy,sw,sh]=storySpriteFrames[4+run.story.index];
+    const [sx,sy,sw,sh]=storySpriteFrames[4+run.story.index%4];
     ctx.drawImage(storySpriteArt,sx,sy,sw,sh,o.x,o.y,o.w,(o.baseY??street)-o.y);
     return;
   }
@@ -1504,10 +1536,34 @@ function drawPoles(r){
     ctx.strokeStyle='#b9ff9490';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(a.x,a.y,4,0,Math.PI*2);ctx.stroke();
   }
 }
+function kineticSprite(image,frames,index,height,travel,bounce=0,shift=0){
+  const [sx,sy,sw,sh]=frames[index],width=height*sw/sh;
+  const cut=Math.floor(sh*.68), legHeight=sh-cut;
+  const x=-width/2+shift,y=-height+bounce;
+  const split=Math.floor(sw/2);
+  const stride=Math.sin(travel*.22);
+  ctx.drawImage(image,sx,sy,sw,cut+1,x,y,width,(cut+1)*height/sh);
+  for(const side of [-1,1]){
+    const start=side<0?0:split,part=side<0?split:sw-split;
+    ctx.drawImage(image,sx+start,sy+cut,part,legHeight,x+width*start/sw+stride*side*4,y+cut*height/sh-Math.max(0,stride*side)*3,width*part/sw,legHeight*height/sh);
+  }
+}
 function drawEnemy(e){
   ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.face,1);
   const c=e.hit>0?'#ffd1f2':e.freeze>0?'#82e7ff':e.kind.color;
   const stride=e.moving?Math.sin(e.travel*.16)*8:Math.sin(clock*2.8)*1.45;
+  if(!e.boss&&e.kind.newSprite!==undefined&&expansionArt.naturalWidth){
+    ctx.scale(-1,1);
+    const i=e.kind.newSprite;
+    if(e.kind.lesser&&e.moving)kineticSprite(expansionArt,expansionFrames,5+i,92,e.travel,0,0);
+    else if(e.kind.lesser)art(expansionArt,expansionFrames,5+i,0,0,92);
+    else if(directionArt.naturalWidth&&(e.moving||e.vy||e.cool>.75||e.shotPose>0)){
+      const pose=e.cool>.75||e.shotPose>0?3:e.vy?2:Math.floor(e.travel/12)%2;
+      art(directionArt,directionFrames,i+pose*5,0,-Math.abs(stride)*.28,77);
+    }
+    else art(expansionArt,expansionFrames,i,0,-Math.abs(stride)*.28,77);
+    ctx.restore();return;
+  }
   if(e.kind.storySprite!==undefined&&storySpriteArt.naturalWidth){
     ctx.scale(-1,1);
     ctx.filter=e.hit>0?'brightness(1.45)':e.freeze>0?'hue-rotate(70deg)':'none';
@@ -1536,7 +1592,21 @@ function drawEnemy(e){
     const bounce=e.moving&&!phase?Math.sin(e.travel*Math.PI/11)*2.6:0;
     if(e.moving&&!phase)ctx.rotate(Math.sin(e.travel*Math.PI/22)*.033);
     const shift=phase==='strike'?-15:phase==='windup'?7:0;
-    if(e.mainBoss&&storyBossArt.naturalWidth){ctx.rotate(e.vy<0?.11:e.vy>20?-.08:e.moving?Math.sin(e.travel*.10)*.047:0);art(storyBossArt,storyBossFrames,e.kind.mainSprite+(phase==='strike'||e.shotPose>0?4:0),0,bounce,e.kind.height,shift);}
+    if(e.kind.newSprite!==undefined&&miniWalkArt.naturalWidth){
+      const state=e.vy!==0||phase==='strike'||e.shotPose>0?2:e.moving?Math.floor(e.travel/13)%2:0;
+      ctx.rotate(e.vy<0?.12:phase==='strike'?-.13:0);
+      art(miniWalkArt,miniWalkFrames,e.kind.newSprite+state*5,0,bounce,e.kind.height,shift);
+    }else if(e.kind.newMain&&expansionArt.naturalWidth){
+      const index=(e.kind.demon?15:10)+e.kind.mainSprite-4;
+      ctx.rotate(e.vy<0?.14:e.vy>20?-.12:phase==='strike'?-.16:0);
+      if(e.moving&&e.vy===0&&!phase)kineticSprite(expansionArt,expansionFrames,index,e.kind.height,e.travel,bounce,shift);
+      else art(expansionArt,expansionFrames,index,0,bounce,e.kind.height,shift);
+    }else if(e.mainBoss&&storyBossArt.naturalWidth){
+      const index=e.kind.mainSprite+(phase==='strike'||e.shotPose>0?4:0);
+      ctx.rotate(e.vy<0?.13:e.vy>20?-.09:e.moving?Math.sin(e.travel*.10)*.05:0);
+      if(e.moving&&e.vy===0&&!phase)kineticSprite(storyBossArt,storyBossFrames,index,e.kind.height,e.travel,bounce,shift);
+      else art(storyBossArt,storyBossFrames,index,0,bounce,e.kind.height,shift);
+    }
     else if(bossMotionArt.naturalWidth&&bossIndex>=0)art(bossMotionArt,bossMotionFrames,bossIndex*6+frame,0,bounce,e.kind.height,shift);
     else art(bossesArt,bossFrames,Math.max(0,bossIndex),0,bounce,e.kind.height,shift);
     if(phase==='windup'){
@@ -1558,7 +1628,8 @@ function drawEnemy(e){
     const active=e.cool>.75||e.shotPose>0;
     ctx.rotate((active?-.11:stride*.012)*-e.face);
     if(e.moving&&!active)ctx.scale(1+Math.abs(stride)*.003,1-Math.abs(stride)*.004);
-    art(propsArt,propFrames,frame,active?-6:0,0,height+Math.abs(stride)*.6);
+    if(e.moving&&!active)kineticSprite(propsArt,propFrames,frame,height,e.travel,-Math.abs(stride)*.25);
+    else art(propsArt,propFrames,frame,active?-6:0,0,height+Math.abs(stride)*.6);
     ctx.restore();
     box(-18,-height-12,36,4,'#23192f',null);
     box(-18,-height-12,36*clamp(e.hp/e.kind.hp,0,1),4,'#ff7897',null);
@@ -1654,6 +1725,7 @@ function drawRopePlayer(r){
 }
 function drawPlayer(r){
   if(costumePose(r))return;
+  if(sprintPose(r))return;
   const attack=r.attack, cast=r.throwAnim;
   let frame=8,alt=-1,mask=0,height=84,xOffset=0,bob=0,rotation=0;
   let climbing=false, fallback=0;
@@ -1751,7 +1823,7 @@ function drawPlayer(r){
     ctx.restore();
   }
   if(r.charge!==null){
-    const progress=Math.min(1,r.time-r.charge),color=decks[profile.deck].color;
+    const progress=Math.min(1,(r.time-r.charge)/CHARGE_TIME),color=decks[profile.deck].color;
     ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();
     ctx.arc(22,-49,11+progress*5,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);ctx.stroke();
     if(progress>=1){ctx.rotate(Math.sin(clock*15)*.08);box(20,-55,8,12,color,null);}
@@ -1818,6 +1890,11 @@ function render(){
     const flash=Math.floor(r.respawn*17)%2===0;
     ctx.shadowColor='#fff';ctx.shadowBlur=flash?13:4;
     if(flash)ctx.globalAlpha=.70;
+  }
+  if(r.sprint&&Math.abs(r.vx)>330&&r.jumps===0){
+    ctx.save();ctx.globalAlpha=.48;
+    for(let i=0;i<3;i++)line('#aa96c7',2,[r.x-r.face*(25+i*8),r.y-5-i*8],[r.x-r.face*(49+i*14),r.y-5-i*8]);
+    ctx.restore();
   }
   if(r.flip>0&&profile.skin!==7){
     const spin=1-r.flip/.36;
@@ -1897,7 +1974,7 @@ const assetLoads=[
   () => preload(weaponArt,weaponAsset), () => preload(maskedWeaponArt,maskedWeaponAsset),
   () => preload(profileArt,profileAsset), () => preload(architectureArt,architectureAsset),
   () => preload(roofEnemyArt,roofEnemyAsset),() => preload(flockArt,flockAsset),() => preload(rooftopArt,rooftopAsset),
-  ...storyLoads(),...featureLoads()
+  ...storyLoads(),...featureLoads(),...additionsLoads()
 ];
 if(creditMusic)assetLoads.push(()=>new Promise(resolve=>{
   const done=()=>{clearTimeout(fallback);resolve();};

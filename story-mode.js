@@ -30,9 +30,20 @@ const chapterLayouts=[
   {sections:['Service Lane','Backstage','Hotel Terrace'],platforms:[[167,374,242],[420,281,226],[600,180,208]],obstacles:[276,493,750]},
   {sections:['Power Annex','Switchyard','Server Tower'],platforms:[[311,356,278],[580,248,236],[387,142,251]],obstacles:[174,459,778]}
 ];
+chapters.push(...laterChapters);
+chapterLayouts.push(...[
+  ['Closed Concourse','Signal Walk','Platform Zero'],
+  ['Intake Hall','Index Vault','Records Annex'],
+  ['Intake Gates','Pump Gallery','Overflow Chamber'],
+  ['Bell Court','North Cloister','Choir Loft'],
+  ['Service Entrance','Observation Wards','Threshold Lab']
+].map(sections=>({sections})));
+chapterAssets.push(...laterBackdropAssets);
 for(const [i,chapter] of chapters.entries()){
+  if(i>=4)continue;
   Object.assign(chapter.enemy,{storySprite:i,color:chapter.color});
   Object.assign(chapter.boss,{mainSprite:i,color:chapter.color,windup:.42,strikeTime:.24,recovery:.52,lunge:235});
+  chapter.boss.hp+=175;
 }
 const storyBackgrounds=chapters.map(()=>new Image());
 const storyComic=new Image(),storyEnding=new Image(),storyMapArt=new Image(),storySpriteArt=new Image(),storyBossArt=new Image(),storyWalkArt=new Image();
@@ -48,7 +59,7 @@ function storyMap(){
   panel.className='story-map';
   panel.style.backgroundImage='linear-gradient(#10091b44,#10091bb0),url("'+mapAsset+'")';
   panel.innerHTML='<h2>Story Mode</h2><div class="map-sites">'+chapters.map((chapter,i)=>
-    '<button style="--map-x:'+chapter.x+'%;--map-y:'+chapter.y+'%;--map-color:'+chapter.color+'" data-chapter="'+i+'" '+(storyUnlocked(i)?'':'disabled')+'><b>'+chapter.title+'</b><small>'+chapter.district+(profile.storyCleared.includes(i)?' · Cleared':storyUnlocked(i)?'':' · Locked')+'</small></button>').join('')+'</div><button data-go="menu">Back to title</button>';
+    '<button style="--map-x:'+(17+(i%3)*33)+'%;--map-y:'+(19+Math.floor(i/3)*31)+'%;--map-color:'+chapter.color+'" data-chapter="'+i+'" '+(storyUnlocked(i)?'':'disabled')+'><b>'+chapter.title+'</b><small>'+chapter.district+(profile.storyCleared.includes(i)?' · Cleared':storyUnlocked(i)?'':' · Locked')+'</small></button>').join('')+'</div><button data-go="menu">Back to title</button>';
 }
 function storyPanel(kind){
   const s=run.story,c=chapters[s.index], panel=$('panel');
@@ -59,15 +70,22 @@ function storyPanel(kind){
   panel.style.backgroundImage='';
   panel.style.setProperty('--chapter-color',c.color);
   if(kind==='prologue'){
-    const entry=extraScenes[s.dialogue];
+    const entry=[...openingLore,...extraScenes.slice(0,2)][s.dialogue];
     panel.innerHTML=sceneArt(entry)+'<div class="story-copy"><p class="tag">Prologue</p><h2>'+entry.speaker+'</h2><p>'+entry.text+'</p><button class="primary" data-go="story-continue">Continue</button></div>';
   }else if(kind==='chapter-title'){
     panel.innerHTML='<img src="'+chapterAssets[s.index]+'" alt="'+c.district+' at night"><div class="story-copy"><p class="tag">Chapter '+(s.index+1)+' · '+c.district+'</p><h2>'+c.title+'</h2><p>'+c.intro+'</p><button class="primary" data-go="story-continue">Enter chapter</button></div>';
   }else if(kind==='comic'){
     const line=c.dialogue[s.dialogue];
-    panel.innerHTML='<div class="comic-image" role="img" aria-label="Chapter investigation panel" style="background-image:url('+comicAsset+');background-position:'+((s.index%2)*100)+'% '+(Math.floor(s.index/2)*100)+'%"></div><div class="story-copy"><h2>'+line[0]+'</h2><p>'+line[1]+'</p><button class="primary" data-go="story-continue">Continue</button></div>';
+    const scene=s.index<4?{speaker:line[0],text:line[1],panel:s.index,original:true}:campaignScene(line[0],line[1],Math.min(10,s.index+1));
+    panel.innerHTML=sceneArt(scene)+'<div class="story-copy"><h2>'+scene.speaker+'</h2><p>'+scene.text+'</p><button class="primary" data-go="story-continue">Continue</button></div>';
+  }else if(kind==='manifestation'){
+    const entry=summoningScene(s.index);
+    panel.innerHTML=sceneArt(entry)+'<div class="story-copy"><p class="tag">The summoning</p><h2>'+entry.speaker+'</h2><p>'+entry.text+'</p><button class="primary" data-go="story-continue">Face '+c.demon+'</button></div>';
+  }else if(kind==='transition'){
+    const entry=transitionScene(s.index);
+    panel.innerHTML=sceneArt(entry)+'<div class="story-copy"><p class="tag">'+c.title+' cleared</p><h2>'+entry.speaker+'</h2><p>'+entry.text+'</p><button class="primary" data-go="story">Return to the city map</button></div>';
   }else if(kind==='reunion'){
-    const entry=extraScenes[6+s.dialogue];
+    const entry=s.dialogue===0?campaignScene('Emmy','The tower is evacuated. Whatever they built into you, you used it to get people out.',11):campaignScene('X','I only knew who I was because you gave me a chance to choose.',11);
     panel.innerHTML=sceneArt(entry)+'<div class="story-copy"><h2>'+entry.speaker+'</h2><p>'+entry.text+'</p><button class="primary" data-go="story-continue">Continue</button></div>';
   }else if(kind==='ending'){
     panel.innerHTML='<img src="'+endingAsset+'" alt="X and Emmy embrace a safe distance from a burning building"><div class="story-copy"><h2>Found You</h2><p>Emmy pulls X close as sirens approach. Behind them, flames light the sky over the data campus.</p><button class="primary" data-go="story-continue">Continue</button></div>';
@@ -92,7 +110,7 @@ function continueStory(){
   const s=run.story;
   if(page==='prologue'){
     s.dialogue++;
-    if(s.dialogue<2)storyPanel('prologue');
+    if(s.dialogue<openingLore.length+2)storyPanel('prologue');
     else {s.dialogue=0;storyPanel('chapter-title');}
   }else if(page==='chapter-title'){
     resume();
@@ -100,6 +118,7 @@ function continueStory(){
     s.dialogue++;
     if(s.dialogue<chapters[s.index].dialogue.length)storyPanel('comic');
     else resume();
+  }else if(page==='manifestation'){enterStoryBoss(true,true);resume();
   }else if(page==='reunion'){
     s.dialogue++;
     if(s.dialogue<2)storyPanel('reunion');
@@ -110,34 +129,49 @@ function collectStoryCore(){
   const r=run,s=r.story;
   if(!s||!s.phase.startsWith('search'))return;
   s.cores++;
+  profile.coresFound=(profile.coresFound||0)+1;
+  if(profile.coresFound>=50)unlock('fiftycores');
+  save();
   unlock('core');
   if(s.cores===4){unlock('fourcores');return;}
   if(s.phase==='search-mini'&&s.cores===1){
     s.section=2;s.dialogue=0;storyPanel('comic');
   }else if(s.phase==='search-mini'&&s.cores===2){
     s.section=3;
-    speech({speaker:'X',text:chapters[s.index].outro,panel:s.index,original:true});
+    speech(s.index<4?{speaker:'X',text:chapters[s.index].outro,panel:s.index,original:true}:campaignScene('X',chapters[s.index].outro,Math.min(10,s.index+1)));
   }
 }
-function enterStoryBoss(main){
-  const r=run,s=r.story,c=chapters[s.index],kind=main?c.boss:bosses[c.mini];
+function enterStoryBoss(main,demon=false){
+  const r=run,s=r.story,c=chapters[s.index],kind=demon?c.demonKind:main?c.boss:chapterMini(c);
   s.phase=main?'main':'mini';s.hazards.length=0;
   r.loot=r.loot.filter(item=>item.type!=='core');
   const ahead=r.cam+W-97;
   const boss=makeEnemy(kind,clearStreetPosition(Math.max(r.x+184,ahead),r.cam+60,r.cam+W+135),true);
-  Object.assign(boss,{boss:true,mainBoss:main,maxHp:kind.hp,travel:0,attack:null,cool:.95,areaAt:r.time+4.1});
+  Object.assign(boss,{boss:true,mainBoss:main,demon,maxHp:kind.hp,travel:0,attack:null,cool:.95,areaAt:r.time+4.1});
   s.boss=boss;
+  if(!demon)boss.dialogueAt=r.time+5.6;
   if(main){s.supportAt=r.time+1.65;s.supports=5;}
-  speech(main?extraScenes[s.index+2]:{speaker:kind.name,text:c.boss.name+' wants that data back. You’ll have to get past me first.',panel:s.index,original:true});
+  else if(s.index>=6){s.supportAt=r.time+2.9;s.supports=2;}
+  const dialogue=demon?campaignScene(kind.name,'The gateway remembers your heartbeat, Project X.',Math.min(10,s.index+1)):
+    s.index>=4?campaignScene(kind.name,main?c.arrival[0]:c.boss.name+' sent me for your fragments. You’ve read enough of our records.',Math.min(10,s.index+1)):
+    main?extraScenes[s.index+2]:{speaker:kind.name,text:c.boss.name+' wants that data back. Tell me, X. Did you leave your old trade, or did it leave you?',panel:s.index,original:true};
+  speech(dialogue);
   r.notice={text:(main?'Main boss · ':'Mini-boss · ')+kind.name,t:3};
 }
 function onStoryKill(enemy){
   const r=run,s=r.story;
-  if(enemy.mainBoss){s.phase='clear';s.boss=null;s.hazards.length=0;return;}
+  if(enemy.mainBoss){
+    const chapter=chapters[s.index];
+    s.phase=chapter.demonKind&&!enemy.demon?'transform':'clear';
+    s.boss=null;s.hazards.length=0;
+    if(s.phase==='transform')unlock('vessel');
+    if(enemy.demon)unlock('demon');
+    return;
+  }
   if(enemy.boss){
     s.phase='search-main';s.boss=null;s.kills=0;s.cores=0;s.hazards.length=0;
     r.ammo+=18;
-    speech({speaker:'X',text:'That bought me an opening. Four more fragments and I can trace '+chapters[s.index].boss.name+' directly.',panel:s.index,original:true});
+    speech(s.index<4?{speaker:'X',text:'Four more fragments and I can trace '+chapters[s.index].boss.name+' directly.',panel:s.index,original:true}:campaignScene('X','Four more fragments. Then we find who gave these orders.',Math.min(10,s.index+1)));
     return;
   }
   if(!s.phase.startsWith('search'))return;
@@ -146,18 +180,26 @@ function onStoryKill(enemy){
 }
 function updateStory(){
   const r=run,s=r.story;
+  if(s.phase==='transform'){s.phase='interlude';storyPanel('manifestation');return;}
   if(s.phase==='clear'){
     if(!profile.storyCleared.includes(s.index))profile.storyCleared.push(s.index);
-    unlock(['glass','iron','neon','ledger'][s.index]);
+    unlock(campaignAwards[s.index]);
+    if(s.index===2)unlock('rescue');
+    if(s.index===5)unlock('protocol');
+    if([6,7,8].every(i=>profile.storyCleared.includes(i)))unlock('threeDemons');
     profile.cash+=r.cash;r.cash=0;save();
     $('speech').hidden=true;
     s.dialogue=0;
-    storyPanel(s.index===3?'reunion':'chapter-clear');
+    storyPanel(s.index===chapters.length-1?'reunion':'transition');
     return;
   }
-  if(s.phase==='main'){
+  if(s.phase==='main'||s.phase==='mini'){
+    if(s.boss?.dialogueAt&&r.time>=s.boss.dialogueAt){
+      speech(bossDialogue(s.index,s.phase==='mini'));
+      s.boss.dialogueAt=0;
+    }
     if(s.supports>0&&r.time>=s.supportAt&&r.enemies.filter(enemy=>enemy.hp>0&&Math.abs(enemy.x-r.x)<540).length<5){
-      const kind=chapters[s.index].enemy;
+      const kind=s.phase==='mini'?{...laterChapters[3+(s.index%2)].miniKind,hp:164,hit:25,lesser:true}:chapters[s.index].enemy;
       const x=clearStreetPosition(r.cam+W-58,r.cam+45,r.cam+W+55);
       r.enemies.push(makeEnemy(kind,x,Boolean(kind.gun)));
       s.supports--;s.supportAt=r.time+3.2;
@@ -170,7 +212,7 @@ function mainBossHazard(enemy,dt){
   const r=run,s=r.story;
   if(r.time>=enemy.areaAt){
     enemy.areaAt=r.time+4.6;
-    const style=enemy.kind.mainSprite;
+    const style=enemy.kind.mainSprite%4;
     const pattern=style===0?[[0,115,.72,.65]]:style===1?[[-104,78,.78,.38],[104,78,.97,.38]]:
       style===2?[[0,93,.57,.32],[-130,61,.88,.32]]:[[-146,67,.78,.40],[0,67,.98,.40],[146,67,1.18,.40]];
     for(const [offset,width,left,hot] of pattern){
@@ -211,9 +253,9 @@ function drawStoryHazards(){
   }
 }
 function storyObjective(s){
-  if(s.phase==='mini')return 'Defeat '+bosses[chapters[s.index].mini].name;
-  if(s.phase==='main')return 'Defeat '+chapters[s.index].boss.name;
-  return chapterLayouts[s.index].sections[s.section-1]+' · Core '+s.cores+'/4 · Next drop '+(12-s.kills%12)+' KOs';
+  if(s.phase==='mini')return 'Defeat '+chapterMini(chapters[s.index]).name;
+  if(s.phase==='main')return 'Defeat '+(s.boss?.kind.name||chapters[s.index].boss.name);
+  return (chapterLayouts[s.index]?.sections[s.section-1]||chapters[s.index].district)+' · Core '+s.cores+'/4 · Next drop '+(12-s.kills%12)+' KOs';
 }
 function rosterMenu(){
   mode='menu';page='characters';
@@ -223,21 +265,23 @@ function rosterMenu(){
     {name:'X',hp:MAX_HEALTH,damage:'Punch '+unarmed.punch.damage+' · Kick '+unarmed.kick.damage+' · Cards 25 / 44 · Weapons 36–88',weak:'Incoming damage outside the crow block',desc:'A former thief searching for Emmy through the city’s underworld.'},
     {name:'Emmy',hp:null,damage:'Non-combatant',weak:'No combat matchup',desc:'X’s love interest. Short blonde hair with blue tips, blue eyes, and glasses. She leaves clues and helps other captives escape.'},
     {name:'Primary crow',hp:CROW_HP,damage:'48 dive',weak:'Rooftop hunters. Returns after 10 seconds if the flock is wiped out.',desc:'X’s closest scout and shield bird.'},
-    {name:'Recruited crow',hp:CROW_HP,damage:'34 dive · 78 detonation',weak:'Rooftop hunters',desc:'Joins the flock after a normal crow defeat. A flock of ten can spend its recruits in a coordinated blast.'}
+    {name:'Recruited crow',hp:CROW_HP,damage:'34 dive · 78 detonation',weak:'Rooftop hunters',desc:'Every other normal crow defeat recruits a new member. A flock of ten can spend its recruits in a coordinated blast.'}
   ];
   const regular=[...foes,...roofFoes,...chapters.map(c=>c.enemy)].map(e=>({
     name:e.name,hp:e.hp,damage:e.hit+' melee'+(e.gun||e.weapon||e===foes[1]?' · '+(e.weapon==='knife'?11:13)+' ranged':''),
     weak:e.weakness===undefined?'Standard damage and charged card effects':decks[e.weakness].power+' charged cards',
     desc:e.desc||({Gangster:'Street-level syndicate muscle.','Armed bully':'An armed street enforcer who fires between advances.',Pickpocket:'A fast fighter who can steal run cash.','Alley lookout':'A patrol spotter with a quick close-range strike.','Feral pit bull':'A low target. Crouched punches and kicks can reach it.','Knife Stalker':'A hooded rooftop hunter who prioritizes crows.','Crossbow Watcher':'A hooded rooftop marksman who prioritizes crows.'}[e.name])
   }));
-  const bossesInfo=[...bosses,...chapters.map(c=>c.boss)].map((e,i)=>({
+  const bossesInfo=[...bosses,...laterChapters.map(c=>c.miniKind),...chapters.map(c=>c.boss),...laterChapters.flatMap(c=>c.demonKind?[c.demonKind]:[])].map((e,i)=>({
     name:e.name,hp:e.hp,damage:e.hit+' melee · '+(e.ranged??21)+' projectile'+(e.area?' · '+e.area+' area':''),
     weak:decks[e.weakness].power+' charged cards',
     desc:e.desc||('Mini-boss serving '+chapters[i].boss.name+'.')
   }));
   panel.innerHTML='<h2>Characters</h2><button data-go="menu">Back to title</button><div class="roster-grid">'+[...people,...regular,...bossesInfo].map((p,i)=>
-    '<article><button class="portrait-button" data-view-roster="'+i+'" aria-label="View '+p.name+' sprite"><canvas class="portrait" data-roster-portrait="'+i+'" width="144" height="138" aria-hidden="true"></canvas></button><h3>'+p.name+'</h3><p>'+p.desc+'</p><small>Health '+(p.hp??'—')+' · '+p.damage+'</small><small>Susceptible to '+p.weak+'</small></article>').join('')+'</div>';
+    '<article><div class="character-portraits"><button class="portrait-button" data-view-roster="'+i+'" aria-label="View '+p.name+' sprite"><canvas class="portrait" data-roster-portrait="'+i+'" width="144" height="138" aria-hidden="true"></canvas></button><button class="portrait-button anime-icon" data-view-anime="'+i+'" aria-label="View '+p.name+' anime portrait"><canvas class="portrait" data-anime-portrait="'+i+'" width="144" height="138" aria-hidden="true"></canvas></button></div><h3>'+p.name+'</h3><p>'+p.desc+'</p><small>Health '+(p.hp??'—')+' · '+p.damage+'</small><small>Susceptible to '+p.weak+'</small></article>').join('')+'</div>';
   panel.insertAdjacentHTML('beforeend','<h2>Skins</h2>'+skinList());
   paintSkinPreviews();
+  rosterEntries=[...people,...regular,...bossesInfo];
   for(const canvas of panel.querySelectorAll('[data-roster-portrait]'))rosterPortrait(canvas,Number(canvas.dataset.rosterPortrait));
+  for(const canvas of panel.querySelectorAll('[data-anime-portrait]'))thumbnail(canvas,...animePortrait(Number(canvas.dataset.animePortrait)));
 }
