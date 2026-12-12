@@ -1,8 +1,7 @@
-const emmyOutfits=new Image(), emmyMoves=new Image(), pinkOutfit=new Image();
+const emmyOutfits=new Image(), emmyMoves=new Image();
 const avatarLoads=()=>[
   ()=>preload(emmyOutfits,emmyOutfitAsset),
-  ()=>preload(emmyMoves,emmyMoveAsset),
-  ()=>preload(pinkOutfit,pinkOutfitAsset)
+  ()=>preload(emmyMoves,emmyMoveAsset)
 ];
 function emmyAvailable(){return king()||profile.storyCleared.includes(3);}
 function avatarPicker(){
@@ -10,31 +9,31 @@ function avatarPicker(){
   return '<nav class="avatar-picker" aria-label="Playable character">'+choice('x','X')+choice('emmy','Emmy',!emmyAvailable())+'</nav>';
 }
 function avatarSprite(skin,emmy=false){
+  if(skin===6&&emmy&&emmyCostumeMoves.naturalWidth)return outfitMotion(skin,true,0);
   if(emmy&&emmyOutfits.naturalWidth){
     const frame=skin>=3?skin-1:0;
     return [emmyOutfits,emmyOutfitFrames,frame];
   }
-  if(skin===6&&pinkOutfit.naturalWidth)return [pinkOutfit,pinkOutfitFrames,0];
+  if(skin===6&&!emmy)return [costumeArt,costumeFrames,3];
   if(skin>=8)return [rewardArt,rewardFrames,skin-8];
   if(skin>=3)return [costumeArt,costumeFrames,skin-3];
   return emmy?[emmyArt,emmyFrames,0]:[combatArt,combatFrames,8];
 }
 function avatarPose(r){
   const emmy=profile.avatar==='emmy'&&emmyAvailable(), skin=profile.skin;
-  if(!emmy&&skin<3)return false;
+  if(r.grapple||!emmy&&skin<3)return false;
   const [image,frames,index]=avatarSprite(skin,emmy);
   if(!image.naturalWidth)return false;
   const attack=r.attack, cast=r.throwAnim;
   const speed=Math.abs(r.vx), air=r.jumps>0;
   const running=speed>18&&!air&&!r.grapple&&!r.climbing&&!r.crawling&&!attack&&!cast;
   const cycle=Math.sin(r.step*Math.PI*.5);
-  const flip=r.flip>0;
+  const flip=r.flip>0&&skin!==7;
   const palette=['#f0edf5','#30243d','#654832','#ef8aaf','#211b29','#384b73','#782a45','#42363d'];
   const color=palette[skin-3]||'#ece6e8';
   const low=r.crawling||attack?.low||cast?.low;
   let frame=0;
   if(running)frame=[1,2,3,2][Math.floor(r.step*(r.sprint?1.3:1))%4];
-  else if(r.grapple)frame=9;
   else if(r.climbing)frame=10;
   else if(cast)frame=cast.released?8:0;
   else if(attack?.landed)frame=attack.type==='kick'?7:6;
@@ -42,14 +41,17 @@ function avatarPose(r){
   else if(low)frame=5;
   else if(air)frame=4;
   const fullEmmy=emmy&&skin===0&&emmyMoves.naturalWidth;
+  const flap=skin===7&&r.jumps>=2;
+  const pace=running?Math.floor(r.step*(r.sprint?1.3:1))%2:null;
+  const movement=outfitMotion(skin,emmy,low?2:running?pace:3);
+  const useMovement=movement?.[0].naturalWidth&&!(attack||cast||r.climbing)&&(low||running||air)&&(!flap||Math.sin(clock*17)>.08);
   ctx.save();ctx.translate(r.x,r.y);ctx.scale(cast?.face||attack?.face||r.face,1);
   if(flip){
     ctx.translate(0,-38);ctx.rotate((1-r.flip/.34)*Math.PI*2);
     ctx.translate(0,38);
   }else if(running)ctx.rotate(Math.min(.15,speed*.00031)+cycle*.028);
-  else if(r.grapple)ctx.rotate(clamp(r.vx*r.face/1300,-.25,.25));
   else if(air)ctx.rotate(clamp(r.vx*r.face/2500,-.12,.12));
-  if(low&&!fullEmmy){ctx.translate(4,0);ctx.scale(1.05,.69);}
+  if(low&&!fullEmmy&&!useMovement){ctx.translate(4,0);ctx.scale(1.05,.69);}
   if(frame===0)ctx.scale(1,1+Math.sin(clock*4)*.015);
   const bodyShift=attack?.landed?8:0;
   let usedMask=false;
@@ -60,6 +62,8 @@ function avatarPose(r){
   }else if(fullEmmy){
     const movementHeight=frame===11?57:frame===5?55:84;
     art(emmyMoves,emmyMoveFrames,frame,0,running?-Math.abs(cycle)*1.6:0,movementHeight,bodyShift);
+  }else if(useMovement){
+    art(...movement,0,running?-Math.abs(cycle)*1.7:0,low?58:flip?61:84);
   }else if(running)kineticSprite(image,frames,index,84,r.step*15,-Math.abs(cycle)*1.6);
   else{
     const reward=skin>=8&&actionArt.naturalWidth&&!emmy;
@@ -67,9 +71,9 @@ function avatarPose(r){
       art(actionArt,actionFrames,(skin-8)*4+(frame===6?2:frame===7?3:1),0,0,84,bodyShift);
     }else art(image,frames,index,0,0,84,bodyShift);
   }
-  if((r.grapple||r.climbing)&&(!fullEmmy||usedMask)){
-    const grip=r.grapple?clamp((ropeGrip(r).x-r.x)*r.face,-18,18):8;
-    const reach=r.climbing?Math.sin(r.step*Math.PI)*10:0;
+  if(r.climbing&&(!fullEmmy||usedMask)){
+    const grip=8;
+    const reach=Math.sin(r.step*Math.PI)*10;
     line('#171221',10,[5,-48],[grip+11,-62],[grip,-77+reach]);
     line(color,6,[5,-48],[grip+11,-62],[grip,-77+reach]);
   }

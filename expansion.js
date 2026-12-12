@@ -40,8 +40,8 @@ const expansionCashAchievements=[
  ['rescue','A Witness Gets Out','Reach the end of Neon Veil'],['protocol','Trial Subject','See the archive revelations'],['vessel','Break the Vessel','Defeat a human occult boss who summons a demon'],['demon','Demon Breaker','Defeat a summoned demon'],['threeDemons','Three Doors Closed','Clear all three summoning chapters'],
  ['century','City Sweep','Defeat 100 enemies in one run'],['tenboss','Night Shift','Defeat 10 bosses in one run'],['hooker','Skyline Route','Grapple five times in one run'],['survive','Still Standing','Respawn during a run'],['fiftycores','Data Vault','Collect 50 story fragments across runs']
 ].map(([id,name,detail])=>({id,name,detail}));
-const finalIconArt=new Image(),expansionArt=new Image(),directionArt=new Image(),portraitArt=new Image(),actionArt=new Image(),newComicArt=new Image(),miniWalkArt=new Image();
-const additionsLoads=()=>[()=>preload(expansionArt,expansionAsset),()=>preload(directionArt,directionAsset),()=>preload(portraitArt,portraitAsset),()=>preload(actionArt,actionAsset),()=>preload(newComicArt,newComicAsset),()=>preload(miniWalkArt,miniWalkAsset),()=>preload(finalIconArt,finalIconAsset)];
+const finalIconArt=new Image(),expansionArt=new Image(),portraitArt=new Image(),actionArt=new Image();
+const additionsLoads=()=>[()=>preload(expansionArt,expansionAsset),()=>preload(portraitArt,portraitAsset),()=>preload(actionArt,actionAsset),()=>preload(finalIconArt,finalIconAsset)];
 const campaignAwards=['glass','iron','neon','ledger','train','files','water','bells','door'];
 function chapterMini(c){return c.miniKind||bosses[c.mini];}
 function campaignScene(speaker,text,index){return {speaker,text,expansion:true,panel:index};}
@@ -55,7 +55,7 @@ function transitionScene(index){
   return campaignScene(index===3?'Emmy':'X',index===3?'Null’s records include a train that officially stopped running years ago. The rescue list is still incomplete.':c.outro,Math.min(11,3+index));
 }
 function laterPortraitIndex(name){
-  const shared=['X','Emmy','Primary crow','Recruited crow','Gangster','Armed bully','Pickpocket','Alley lookout','Feral pit bull','Knife Stalker','Crossbow Watcher','Lab Courier','Harbor Sentry','Veil Fixer','Ledger Drone','Rime','Kiln','Relay','Bastion','Vex','Calder','Seraph','Null'];
+  const shared=['X','Emmy','Kuro','Recruited crow','Gangster','Armed bully','Pickpocket','Alley lookout','Feral pit bull','Knife Stalker','Crossbow Watcher','Lab Courier','Harbor Sentry','Veil Fixer','Ledger Drone','Rime','Kiln','Relay','Bastion','Vex','Calder','Seraph','Null'];
   const direct=shared.indexOf(name);
   if(direct>=0)return direct;
   const group=laterChapters.findIndex(c=>[c.enemy.name,c.mini,c.boss.name,c.demon].includes(name));
