@@ -236,7 +236,7 @@ function rosterMenu(){
     desc:e.desc||('Mini-boss serving '+chapters[i].boss.name+'.')
   }));
   panel.innerHTML='<h2>Characters</h2><button data-go="menu">Back to title</button><div class="roster-grid">'+[...people,...regular,...bossesInfo].map((p,i)=>
-    '<article><canvas class="portrait" data-roster-portrait="'+i+'" width="144" height="138" aria-label="'+p.name+' sprite"></canvas><h3>'+p.name+'</h3><p>'+p.desc+'</p><small>Health '+(p.hp??'—')+' · '+p.damage+'</small><small>Susceptible to '+p.weak+'</small></article>').join('')+'</div>';
+    '<article><button class="portrait-button" data-view-roster="'+i+'" aria-label="View '+p.name+' sprite"><canvas class="portrait" data-roster-portrait="'+i+'" width="144" height="138" aria-hidden="true"></canvas></button><h3>'+p.name+'</h3><p>'+p.desc+'</p><small>Health '+(p.hp??'—')+' · '+p.damage+'</small><small>Susceptible to '+p.weak+'</small></article>').join('')+'</div>';
   panel.insertAdjacentHTML('beforeend','<h2>Skins</h2>'+skinList());
   paintSkinPreviews();
   for(const canvas of panel.querySelectorAll('[data-roster-portrait]'))rosterPortrait(canvas,Number(canvas.dataset.rosterPortrait));

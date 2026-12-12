@@ -13,6 +13,25 @@ const extraSkins=[
   {name:'Floppy Ears',chapter:4,description:'Pink bunny suit with floppy ears'},
   {name:'Crowshade',chapter:4,description:'Black cloak and flapping crow wings'}
 ];
+const rewardSkins=[
+  {name:'Rooftop Runner',achievement:'distance',description:'Midnight jacket with silver runner stripes'},
+  {name:'Card Duelist',achievement:'collector',description:'White and burgundy coat with diamond detailing'},
+  {name:'Gilded Detective',achievement:'ledger',description:'Charcoal and gold detective armor'}
+];
+function achievementCash(id){
+  const index=achievements.findIndex(item=>item.id===id);
+  return index<0?0:35+Math.floor(index/5)*15+(rewardSkins.some(skin=>skin.achievement===id)?45:0);
+}
+function payAchievements(){
+  let amount=0;
+  for(const id of profile.achievements){
+    if(profile.achievementPayouts.includes(id))continue;
+    profile.achievementPayouts.push(id);
+    amount+=achievementCash(id);
+  }
+  profile.cash+=amount;
+  return {amount};
+}
 const extendedAchievements=[
  ['cards','Card Sharp','Defeat an enemy with a card'],
  ['fists','Close Quarters','Defeat an enemy with melee'],
@@ -34,8 +53,8 @@ const extendedAchievements=[
  ['unlimited','Sky Without End','Unlock unlimited jumps'],
  ['arsenal','Full Arsenal','Own all four melee weapons']
 ].map(([id,name,detail])=>({id,name,detail}));
-const costumeArt=new Image(),facadeArt=new Image(),dialogueArt=new Image(),emmyArt=new Image();
-const featureLoads=()=>[()=>preload(costumeArt,costumeAsset),()=>preload(facadeArt,facadeAsset),()=>preload(dialogueArt,dialogueAsset),()=>preload(emmyArt,emmyAsset)];
+const costumeArt=new Image(),facadeArt=new Image(),dialogueArt=new Image(),emmyArt=new Image(),rewardArt=new Image(),buildingArt=new Image();
+const featureLoads=()=>[()=>preload(costumeArt,costumeAsset),()=>preload(facadeArt,facadeAsset),()=>preload(dialogueArt,dialogueAsset),()=>preload(emmyArt,emmyAsset),()=>preload(rewardArt,rewardAsset),()=>preload(buildingArt,buildingAsset)];
 function chaptersCleared(){return profile.storyCleared.length;}
 function shoeAvailable(i){return king()||chaptersCleared()>=jumpShoes[i].chapter&&(i!==5||profile.shoes.includes(4));}
 function jumpLimit(){return jumpShoes[profile.shoe]?.jumps??1;}
@@ -59,9 +78,9 @@ function buyShoe(i){
 }
 function skinList(){
   return '<div class="skin-grid">'+skins.map((skin,i)=>{
-    const unlocked=skinUnlocked(i), extra=extraSkins[i-3];
-    const rule=extra?'Clear '+extra.chapter+' chapter'+(extra.chapter===1?'':'s'):i===1?'Travel 100 m':i===2?'Own all decks':'Starter outfit';
-    return '<article><canvas class="portrait" data-skin-portrait="'+i+'" width="144" height="138" aria-label="'+skin.name+' preview"></canvas><b>'+skin.name+'</b><small>'+(extra?.description||rule)+'</small><small>'+(unlocked?'Unlocked':rule)+'</small><button data-skin="'+i+'" '+(!unlocked||profile.skin===i?'disabled':'')+'>'+(profile.skin===i?'Equipped':unlocked?'Equip':'Locked')+'</button></article>';
+    const unlocked=skinUnlocked(i), extra=extraSkins[i-3], reward=rewardSkins[i-8];
+    const rule=reward?'Earn '+achievements.find(a=>a.id===reward.achievement).name:extra?'Clear '+extra.chapter+' chapter'+(extra.chapter===1?'':'s'):i===1?'Travel 100 m':i===2?'Own all decks':'Starter outfit';
+    return '<article><button class="portrait-button" data-view-skin="'+i+'" aria-label="View '+skin.name+'"><canvas class="portrait" data-skin-portrait="'+i+'" width="144" height="138" aria-hidden="true"></canvas></button><b>'+skin.name+'</b><small>'+((extra||reward)?.description||rule)+'</small><small>'+(unlocked?'Unlocked':rule)+'</small><button data-skin="'+i+'" '+(!unlocked||profile.skin===i?'disabled':'')+'>'+(profile.skin===i?'Equipped':unlocked?'Equip':'Locked')+'</button></article>';
   }).join('')+'</div>';
 }
 function thumbnail(canvas,image,frames,index,filter='none'){
@@ -72,28 +91,76 @@ function thumbnail(canvas,image,frames,index,filter='none'){
   const w=sw*scale,h=sh*scale;
   c.clearRect(0,0,canvas.width,canvas.height);
   c.filter=filter;c.imageSmoothingEnabled=false;
-  c.drawImage(image,sx,sy,sw,sh,(canvas.width-w)/2,canvas.height-h-5,w,h);
+  c.drawImage(image,sx,sy,sw,sh,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+}
+function skinSprite(i){
+  if(i>=8)return [rewardArt,rewardFrames,i-8];
+  if(i>=3)return [costumeArt,costumeFrames,i-3];
+  return [combatArt,combatFrames,8,skins[i].filter];
 }
 function paintSkinPreviews(){
-  for(const canvas of $('panel').querySelectorAll('[data-skin-portrait]')){
-    const i=Number(canvas.dataset.skinPortrait);
-    if(i>=3)thumbnail(canvas,costumeArt,costumeFrames,i-3);
-    else thumbnail(canvas,combatArt,combatFrames,8,skins[i].filter);
-  }
+  for(const canvas of $('panel').querySelectorAll('[data-skin-portrait]'))thumbnail(canvas,...skinSprite(Number(canvas.dataset.skinPortrait)));
 }
-function rosterPortrait(canvas,index){
-  if(index===0){thumbnail(canvas,combatArt,combatFrames,8);return;}
-  if(index===1){thumbnail(canvas,emmyArt,emmyFrames,0);return;}
-  if(index<4){thumbnail(canvas,flockArt,flockFrames,index===2?1:4);return;}
+function rosterSprite(index){
+  if(index===0)return [combatArt,combatFrames,8];
+  if(index===1)return [emmyArt,emmyFrames,0];
+  if(index<4)return [flockArt,flockFrames,index===2?1:4];
   index-=4;
-  if(index<foes.length){thumbnail(canvas,propsArt,propFrames,[0,1,2,4,3][index]);return;}
+  if(index<foes.length)return [propsArt,propFrames,[0,1,2,4,3][index]];
   index-=foes.length;
-  if(index<roofFoes.length){thumbnail(canvas,roofEnemyArt,roofFoeFrames,index*4);return;}
+  if(index<roofFoes.length)return [roofEnemyArt,roofFoeFrames,index*4];
   index-=roofFoes.length;
-  if(index<chapters.length){thumbnail(canvas,storySpriteArt,storySpriteFrames,index);return;}
+  if(index<chapters.length)return [storySpriteArt,storySpriteFrames,index];
   index-=chapters.length;
-  if(index<bosses.length){thumbnail(canvas,bossMotionArt,bossMotionFrames,index*6);return;}
-  thumbnail(canvas,storyBossArt,storyBossFrames,index-bosses.length);
+  if(index<bosses.length)return [bossMotionArt,bossMotionFrames,index*6];
+  return [storyBossArt,storyBossFrames,index-bosses.length];
+}
+function rosterPortrait(canvas,index){thumbnail(canvas,...rosterSprite(index));}
+function openSpriteViewer(name,[image,frames,index,filter='none']){
+  if(!image.naturalWidth)return;
+  const dialog=$('spriteViewer'),view=$('spriteViewport'),canvas=$('spriteArt');
+  const [sx,sy,sw,sh]=frames[index];
+  canvas.width=sw;canvas.height=sh;
+  const c=canvas.getContext('2d');c.filter=filter;
+  c.imageSmoothingEnabled=false;
+  c.drawImage(image,sx,sy,sw,sh,0,0,sw,sh);
+  $('spriteName').textContent=name;
+  dialog.showModal();view.focus();
+  let x=0,y=0,zoom=1,drag=null;
+  const fit=()=>Math.min((view.clientWidth-24)/sw,(view.clientHeight-24)/sh);
+  const render=()=>{
+    const scale=fit()*zoom;
+    canvas.style.transform='translate(calc(-50% + '+x+'px),calc(-50% + '+y+'px)) scale('+scale+')';
+    $('spriteZoom').textContent=Math.round(zoom*100)+'%';
+  };
+  const adjust=ratio=>{zoom=clamp(zoom*ratio,.4,8);render();};
+  view.onpointerdown=e=>{
+    if(e.button!==0&&e.pointerType==='mouse')return;
+    view.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX-x,y:e.clientY-y};
+    view.classList.add('dragging');
+  };
+  view.onpointermove=e=>{
+    if(drag?.id!==e.pointerId)return;
+    x=e.clientX-drag.x;y=e.clientY-drag.y;render();
+  };
+  view.onlostpointercapture=()=>{drag=null;view.classList.remove('dragging');};
+  view.onwheel=e=>{e.preventDefault();adjust(e.deltaY<0?1.16:1/1.16);};
+  dialog.onkeydown=e=>{
+    e.stopPropagation();
+    if(e.key.startsWith('Arrow')){
+      e.preventDefault();
+      if(e.key==='ArrowLeft')x-=22;if(e.key==='ArrowRight')x+=22;
+      if(e.key==='ArrowUp')y-=22;if(e.key==='ArrowDown')y+=22;
+      render();
+    }else if(e.key==='+'||e.key==='='){e.preventDefault();adjust(1.25);}
+    else if(e.key==='-'){e.preventDefault();adjust(.8);}
+  };
+  dialog.onkeyup=e=>e.stopPropagation();
+  $('spriteIn').onclick=()=>adjust(1.25);
+  $('spriteOut').onclick=()=>adjust(.8);
+  $('spriteReset').onclick=()=>{x=0;y=0;zoom=1;render();};
+  $('spriteClose').onclick=()=>dialog.close();
+  render();
 }
 const extraScenes=[
  {speaker:'Emmy',text:'I’m not asking you to forget who you were. I’m asking you what you’re going to do next.',panel:0},
@@ -135,27 +202,27 @@ function speech(scene){
   run.speechUntil=run.time+5;
 }
 function costumePose(r){
-  const i=profile.skin-3;
-  if(i<0||!costumeArt.naturalWidth)return false;
+  const i=profile.skin-3, reward=i>=5, image=reward?rewardArt:costumeArt, frames=reward?rewardFrames:costumeFrames;
+  if(i<0||!image.naturalWidth)return false;
   const airborne=r.jumps>0||r.grapple||r.climbing;
-  const flap=i===4&&r.jumps>=2;
+  const flap=i===4&&r.jumps>=1;
   const wingsFolded=flap&&Math.sin(clock*17)<-.44;
-  const frame=i+((airborne||r.attack?.landed)&&!wingsFolded?5:0);
+  const frame=(reward?i-5:i)+((airborne||r.attack?.landed)&&!wingsFolded?(reward?3:5):0);
   ctx.save();
   ctx.translate(r.x,r.y);
   ctx.scale(r.climbing?(Math.floor(r.step)%2?-1:1):r.face,1);
   if(r.grapple||r.climbing){
-    const tint=['#d6e3ea','#25202a','#775337','#ef91bc','#201628'][i];
+    const tint=['#d6e3ea','#25202a','#775337','#ef91bc','#201628','#283b58','#ece8ec','#b99b56'][i];
     const x=r.grapple?(ropeGrip(r).x-r.x)*r.face:9;
     line('#120e24',10,[1,-41],[x+16,-55],[x,-65]);
     line(tint,7,[1,-41],[x+16,-55],[x,-65]);
   }
   const cycle=Math.sin(r.step*Math.PI*.5);
-  if(r.flip>0){
+  if(r.flip>0&&i!==4){
     ctx.translate(0,-36);
     ctx.rotate((1-r.flip/.36)*Math.PI*2*(r.flipDirection||1));
     ctx.translate(0,36);
-  }else if(Math.abs(r.vx)>11)ctx.rotate(cycle*.065);
+  }else if(Math.abs(r.vx)>11&&i!==4)ctx.rotate(cycle*.065);
   if(r.crawling){ctx.translate(7,0);ctx.rotate(.3);}
   if(r.attack?.landed)ctx.translate(12,0);
   if(wingsFolded){
@@ -171,7 +238,7 @@ function costumePose(r){
     ctx.restore();
   }
   if(!airborne&&Math.abs(r.vx)<11)ctx.scale(1,1+.012*Math.sin(clock*3.5));
-  art(costumeArt,costumeFrames,frame,0,airborne?0:-Math.abs(cycle)*2,airborne?76:84);
+  art(image,frames,frame,0,airborne?0:-Math.abs(cycle)*2,airborne?76:84);
   if(r.attack?.type==='weapon'){
     ctx.translate(18,-43);ctx.rotate(r.attack.landed?.28:-.65);
     art(propsArt,propFrames,8+r.attack.weaponIndex,19,9,r.attack.weaponIndex===3?24:13);
