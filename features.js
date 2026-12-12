@@ -10,7 +10,7 @@ const extraSkins=[
   {name:'Orbiter',chapter:1,description:'Space suit and helmet'},
   {name:'Night Detective',chapter:2,description:'Long trench coat and wide-brimmed hat'},
   {name:'Harvest Haunt',chapter:3,description:'Pumpkin head, pointed brown hat and torn patchwork'},
-  {name:'Floppy Ears',chapter:4,description:'Pink bunny suit with floppy ears'},
+  {name:'Pink Hopper',chapter:4,description:'Pink hooded tracksuit with white trim'},
   {name:'Crowshade',chapter:4,description:'Black cloak and flapping crow wings'}
 ];
 const rewardSkins=[
@@ -94,26 +94,23 @@ function thumbnail(canvas,image,frames,index,filter='none'){
   c.filter=filter;c.imageSmoothingEnabled=false;
   c.drawImage(image,sx,sy,sw,sh,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
 }
-function skinSprite(i){
-  if(i>=8)return [rewardArt,rewardFrames,i-8];
-  if(i>=3)return [costumeArt,costumeFrames,i-3];
-  return [combatArt,combatFrames,8,skins[i].filter];
-}
+function skinSprite(i){return avatarSprite(i,profile.avatar==='emmy'&&emmyAvailable());}
 function paintSkinPreviews(){
   for(const canvas of $('panel').querySelectorAll('[data-skin-portrait]'))thumbnail(canvas,...skinSprite(Number(canvas.dataset.skinPortrait)));
 }
 let rosterEntries=[];
-function rosterSprite(index){
-  const name=rosterEntries[index]?.name;
+function rosterSprite(index){return namedSprite(rosterEntries[index]?.name);}
+function namedSprite(name){
   const later=laterChapters.findIndex(c=>[c.enemy.name,c.mini,c.boss.name,c.demon].includes(name));
   if(later>=0){
     const c=laterChapters[later];
     const row=name===c.enemy.name?0:name===c.mini?1:name===c.boss.name?2:3;
     return [expansionArt,expansionFrames,later+5*row];
   }
-  if(index===0)return [combatArt,combatFrames,8];
-  if(index===1)return [emmyArt,emmyFrames,0];
-  if(index<4)return [flockArt,flockFrames,index===2?1:4];
+  if(name==='X')return [combatArt,combatFrames,8];
+  if(name==='Emmy')return avatarSprite(0,true);
+  if(name==='Primary crow'||name==='Recruited crow')return [flockArt,flockFrames,name==='Primary crow'?1:4];
+  if(name==='Informant')return [propsArt,propFrames,4];
   const standard=foes.findIndex(e=>e.name===name);
   if(standard>=0)return [propsArt,propFrames,[0,1,2,4,3][standard]];
   const rooftop=roofFoes.findIndex(e=>e.name===name);
@@ -123,7 +120,7 @@ function rosterSprite(index){
   const mini=bosses.findIndex(b=>b.name===name);
   if(mini>=0)return [bossMotionArt,bossMotionFrames,mini*6];
   const main=chapters.slice(0,4).findIndex(c=>c.boss.name===name);
-  return [storyBossArt,storyBossFrames,Math.max(0,main)];
+  return main<0?null:[storyBossArt,storyBossFrames,main];
 }
 function animePortrait(index){
   const name=rosterEntries[index]?.name;
@@ -132,7 +129,14 @@ function animePortrait(index){
   const i=laterPortraitIndex(name);
   return i>=0?[portraitArt,portraitFrames,i]:rosterSprite(index);
 }
-function rosterPortrait(canvas,index){thumbnail(canvas,...rosterSprite(index));}
+function rosterPortrait(canvas,entryIndex){
+  const sprite=rosterSprite(entryIndex);
+  if(!sprite)return;
+  const [image,frames,index]=sprite;
+  const [x,y,w,h]=frames[index];
+  const bust=Math.min(h,Math.ceil(h*.57));
+  thumbnail(canvas,image,[[x,y,w,bust]],0);
+}
 function openSpriteViewer(name,[image,frames,index,filter='none'],smooth=false){
   if(!image.naturalWidth)return;
   const dialog=$('spriteViewer'),view=$('spriteViewport'),canvas=$('spriteArt');
@@ -192,18 +196,36 @@ const extraScenes=[
  {speaker:'Emmy',text:'You came back. Now we get to decide what happens next.',panel:7}
 ];
 function sceneArt(scene){
-  if(scene.expansion)return '<div class="comic-image" role="img" aria-label="Comic panel" style="background-image:url('+newComicAsset+');background-size:400% 300%;background-position:'+(scene.panel%4)*100/3+'% '+Math.floor(scene.panel/4)*50+'%"></div>';
+  const chapter=scene.chapter;
+  const location=chapter===undefined?null:chapters[chapter];
   const original=scene.original!==undefined;
-  return '<div class="comic-image" role="img" aria-label="Comic panel" style="background-image:url('+(original?comicAsset:dialogueAsset)+');background-size:'+(original?'200% 200%':'400% 200%')+';background-position:'+((scene.panel%(original?2:4))*100/(original?1:3))+'% '+(Math.floor(scene.panel/(original?2:4))*100)+'%"></div>';
+  const sheet=scene.expansion?newComicAsset:original?comicAsset:dialogueAsset;
+  const columns=scene.expansion?4:original?2:4;
+  const rows=scene.expansion?3:2;
+  const position=scene.panel??0;
+  const background=location?'background-image:url('+chapterAssets[chapter]+');background-size:cover':
+    'background-image:url('+sheet+');background-size:'+(columns*100)+'% '+(rows*100)+'%;background-position:'+((position%columns)*100/(columns-1))+'% '+Math.floor(position/columns)*100/(rows-1)+'%';
+  const name=scene.speaker.split(',')[0];
+  const sprite=namedSprite(name);
+  let speaker='';
+  if(sprite?.[0].naturalWidth){
+    const [image,frames,index]=sprite;
+    const [x,y,w,h]=frames[index];
+    const offset=(dimension,part,start)=>dimension===part?0:start*100/(dimension-part);
+    speaker='<span role="img" aria-label="'+name+'" class="comic-speaker" style="--sprite-ratio:'+w/h+';background-image:url('+image.src+');background-size:'+(image.naturalWidth/w*100)+'% '+(image.naturalHeight/h*100)+'%;background-position:'+offset(image.naturalWidth,w,x)+'% '+offset(image.naturalHeight,h,y)+'%"></span>';
+  }
+  return '<div class="comic-image comic-stage" role="group" aria-label="'+(location?location.district+' dialogue':'Comic panel')+'" style="'+background+'">'+speaker+'</div>';
 }
 function boardPages(){
   const pages=[...openingLore,...extraScenes.slice(0,2)];
   for(const [i,c] of chapters.entries()){
+    const chapterStart=pages.length;
     pages.push(...c.dialogue.map(line=>i<4?{speaker:line[0],text:line[1],panel:i,original:true,title:c.title}:{...campaignScene(line[0],line[1],Math.min(10,i+1)),title:c.title}));
     pages.push(i<4?{...extraScenes[i+2],title:c.title}:{...campaignScene(c.boss.name,c.arrival[0],Math.min(10,i+1)),title:c.title});
     for(const mini of [true,false])pages.push({...bossDialogue(i,mini),title:c.title});
     if(c.demonKind)pages.push({...summoningScene(i),title:c.title});
     pages.push({...transitionScene(i),title:c.title+' · Transition'});
+    for(let j=chapterStart;j<pages.length;j++)pages[j].chapter=i;
   }
   pages.push(campaignScene('Emmy','This time we get to choose where we go.',11),{speaker:'Thank you for playing',text:'X and Emmy watch the city lights come back on.',ending:true});
   return pages;
@@ -220,85 +242,10 @@ function storyBoard(index=boardIndex){
 }
 function speech(scene){
   const box=$('speech');
-  box.innerHTML=sceneArt(scene)+'<div><b>'+scene.speaker+'</b><p>'+scene.text+'</p></div>';
+  box.innerHTML=sceneArt({...scene,chapter:run.story?.index})+'<div><b>'+scene.speaker+'</b><p>'+scene.text+'</p></div>';
   box.hidden=false;
   run.speechUntil=run.time+5;
 }
-function costumePose(r){
-  const i=profile.skin-3, reward=i>=5, image=reward?rewardArt:costumeArt, frames=reward?rewardFrames:costumeFrames;
-  if(i<0||!image.naturalWidth)return false;
-  const airborne=r.jumps>0||r.grapple||r.climbing;
-  const flap=i===4&&r.jumps>=1;
-  const wingsFolded=flap&&Math.sin(clock*17)<-.44;
-  const frame=(reward?i-5:i)+((airborne||r.attack?.landed)&&!wingsFolded?(reward?3:5):0);
-  ctx.save();
-  ctx.translate(r.x,r.y);
-  ctx.scale(r.climbing?(Math.floor(r.step)%2?-1:1):r.face,1);
-  if(r.grapple||r.climbing){
-    const tint=['#d6e3ea','#25202a','#775337','#ef91bc','#201628','#283b58','#ece8ec','#b99b56'][i];
-    const x=r.grapple?(ropeGrip(r).x-r.x)*r.face:9;
-    line('#120e24',10,[1,-41],[x+16,-55],[x,-65]);
-    line(tint,7,[1,-41],[x+16,-55],[x,-65]);
-  }
-  const cycle=Math.sin(r.step*Math.PI*.5);
-  if(r.flip>0&&i!==4){
-    ctx.translate(0,-36);
-    ctx.rotate((1-r.flip/.36)*Math.PI*2*(r.flipDirection||1));
-    ctx.translate(0,36);
-  }else if(Math.abs(r.vx)>11&&i!==4)ctx.rotate(cycle*.065);
-  if(r.crawling){ctx.translate(7,0);ctx.rotate(.3);}
-  if(r.attack?.landed)ctx.translate(12,0);
-  if(wingsFolded){
-    const flutter=.45+Math.sin(clock*17)*.29;
-    ctx.save();ctx.translate(-10,-45);
-    for(const side of [-1,1]){
-      ctx.save();ctx.scale(side,1);ctx.rotate(side*flutter);
-      ctx.fillStyle='#100e1d';ctx.strokeStyle='#746784';ctx.lineWidth=1.7;
-      ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(25,-38,62,-26);
-      ctx.lineTo(41,-3);ctx.lineTo(35,-12);ctx.lineTo(23,5);ctx.lineTo(20,-5);ctx.closePath();ctx.fill();ctx.stroke();
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-  if(!airborne&&Math.abs(r.vx)<11)ctx.scale(1,1+.012*Math.sin(clock*3.5));
-  const h=84;
-  const costumeAction=r.attack?.type==='kick'?3:r.attack?.type==='punch'?2:airborne?1:r.sprint?0:null;
-  const drawn=reward&&!r.masked&&actionArt.naturalWidth&&costumeAction!==null;
-  if(drawn)art(actionArt,actionFrames,(i-5)*4+costumeAction,0,0,h);
-  else if(!airborne&&Math.abs(r.vx)>35&&r.attack===null&&!r.throwAnim)kineticSprite(image,frames,frame,h,r.step*16,0,0);
-  else art(image,frames,frame,0,airborne?0:-Math.abs(cycle)*2,h);
-  const palette=['#bacddd','#30243d','#654832','#ef8aaf','#211b29','#384b73','#efe3df','#42363d'];
-  const tint=palette[i];
-  if(airborne&&[1,2,4,5,6,7].includes(i)){
-    const flutter=Math.sin(clock*14)*7;
-    ctx.fillStyle=tint;ctx.beginPath();ctx.moveTo(-11,-57);ctx.quadraticCurveTo(-27,-40+flutter,-46,-33+flutter);ctx.lineTo(-26,-24+flutter);ctx.lineTo(-9,-44);ctx.closePath();ctx.fill();
-  }
-  if(i===3&&(airborne||Math.abs(r.vx)>20)){
-    const bounce=Math.sin(clock*18)*7;
-    line('#6a3656',10,[-8,-69],[-20,-80+bounce],[-25,-72+bounce]);
-    line('#e991b9',7,[-8,-69],[-20,-80+bounce],[-25,-72+bounce]);
-  }
-  if(r.throwAnim||r.attack?.type==='punch'||r.attack?.type==='kick'){
-    const kick=r.attack?.type==='kick',released=r.throwAnim?.released||r.attack?.landed;
-    const x=released?(kick?45:39):12,y=kick?-15:-48;
-    line('#1a1124',11,[5,kick?-31:-54],[15,kick?-24:-51],[x,y]);
-    line(tint,8,[5,kick?-31:-54],[15,kick?-24:-51],[x,y]);
-    if(kick)line('#ece9ee',5,[x-4,y+1],[x+4,y+2]);
-    else if(r.throwAnim&&!released)box(x,y-6,5,8,'#f7e8ff',null);
-  }
-  if(r.attack?.type==='weapon'){
-    ctx.translate(18,-43);ctx.rotate(r.attack.landed?.28:-.65);
-    art(propsArt,propFrames,8+r.attack.weaponIndex,19,9,r.attack.weaponIndex===3?24:13);
-  }
-  if(r.charge!==null){
-    const charged=Math.min(1,(r.time-r.charge)/CHARGE_TIME);
-    ctx.strokeStyle=decks[profile.deck].color;ctx.lineWidth=2;
-    ctx.beginPath();ctx.arc(22,-45,8+charged*6,0,charged*Math.PI*2);ctx.stroke();
-  }
-  ctx.restore();
-  return true;
-}
-
 function sprintPose(r){
   if(!r.sprint||Math.abs(r.vx)<100||r.grapple||r.climbing||r.crawling||r.jumps||r.attack||r.throwAnim||r.masked)return false;
   ctx.save();ctx.translate(r.x,r.y);ctx.scale(r.face,1);ctx.rotate(.16);
