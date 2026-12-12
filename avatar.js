@@ -49,12 +49,14 @@ function avatarPose(r){
   if(!image.naturalWidth)return false;
   const attack=r.attack, cast=r.throwAnim;
   const speed=Math.abs(r.vx), air=r.jumps>0;
-  const running=speed>18&&!air&&!r.grapple&&!r.climbing&&!r.crawling&&!attack&&!cast;
+  const running=speed>15&&!air&&!r.climbing&&!r.crawling&&!attack&&!cast;
   const gait=playerGait(r);
   const flip=r.flip>0&&skin!==7&&!cast&&!r.climbing;
+  const low=r.crawling||attack?.low||cast?.low;
+  const poseRow=r.climbing?3:cast?.released?2:attack?.landed?(attack.type==='kick'?1:0):null;
+  const action=poseRow===null||flip||low?null:costumeAction(skin,emmy,poseRow);
   const palette=['#f0edf5','#30243d','#654832','#ef8aaf','#211b29','#384b73','#782a45','#42363d'];
   const color=palette[skin-3]||'#ece6e8';
-  const low=r.crawling||attack?.low||cast?.low;
   let frame=0;
   if(running)frame=[1,2,3,2][gait.frame];
   else if(r.climbing)frame=10;
@@ -67,17 +69,14 @@ function avatarPose(r){
   const flap=skin===7&&r.jumps>=2;
   const pace=running?gait.frame%2:null;
   const movement=outfitMotion(skin,emmy,low?2:running?pace:3);
-  const useMovement=movement?.[0].naturalWidth&&(flip||!(attack||cast||r.climbing))&&(low||running||air);
+  const useMovement=movement?.[0].naturalWidth&&(low||flip||!(attack||cast||r.climbing))&&(low||running||air);
   ctx.save();ctx.translate(r.x,r.y);ctx.scale(cast?.face||attack?.face||r.face,1);
   if(flip)rotatePlayerPose(flipRotation(r));
   else if(running)rotatePlayerPose(gait.tilt);
   else if(air)rotatePlayerPose(airLean(r));
-  if(low&&!fullEmmy&&!useMovement){ctx.translate(4,0);ctx.scale(1.05,.69);}
+  if(low&&!fullEmmy&&!useMovement&&!action){ctx.translate(4,0);ctx.scale(1.05,.69);}
   if(frame===0)ctx.scale(1,1+Math.sin(clock*4)*.015);
-  if(flap&&useMovement){
-    const beat=Math.sin(clock*19);
-    ctx.scale(1+.11*beat,1+.035*beat);
-  }
+
   const bodyShift=attack?.landed?8:0;
   let usedMask=false;
   if(emmy&&skin===0&&r.masked&&emmyOutfits.naturalWidth){
@@ -87,8 +86,14 @@ function avatarPose(r){
   }else if(fullEmmy){
     const movementHeight=frame===11?61:frame===5?55:frame===4?76:84;
     art(emmyMoves,emmyMoveFrames,frame,0,running?gait.bob:0,movementHeight,bodyShift);
+  }else if(action){
+    const size=r.climbing?91:cast?(cast.low?54:84):attack.low?47:84;
+    if(r.climbing&&Math.floor(r.step)%2===1)ctx.scale(-1,1);
+    art(...action,0,r.climbing?Math.sin(r.step*Math.PI)*1.8:0,size);
+  }else if(flap&&useMovement&&crowshadeMotion.naturalWidth){
+    drawCrowshadeFlap(r,emmy);
   }else if(useMovement){
-    art(...movement,0,running?gait.bob:0,low?58:flip?61:air?76:84);
+    art(...movement,0,running?gait.bob:0,low?47:flip?61:air?76:84);
   }else if(running)kineticSprite(image,frames,index,84,r.step*15,gait.bob);
   else{
     const reward=skin>=8&&actionArt.naturalWidth&&!emmy;
@@ -96,17 +101,19 @@ function avatarPose(r){
       art(actionArt,actionFrames,(skin-8)*4+(frame===6?2:frame===7?3:1),0,0,84,bodyShift);
     }else art(image,frames,index,0,0,84,bodyShift);
   }
-  if(r.climbing&&(!fullEmmy||usedMask)){
+  if(!action&&r.climbing&&(!fullEmmy||usedMask)){
     const grip=8;
     const reach=Math.sin(r.step*Math.PI)*10;
     line('#171221',10,[5,-48],[grip+11,-62],[grip,-77+reach]);
     line(color,6,[5,-48],[grip+11,-62],[grip,-77+reach]);
   }
-  if(!flip&&(attack||cast)&&(!fullEmmy||usedMask)){
+  if(!action&&!flip&&(attack||cast)&&(!fullEmmy||usedMask)){
     const kicking=attack?.type==='kick', release=cast?.released||attack?.landed;
-    const x=release?(kicking?42:36):16, y=kicking?-21:-50;
-    line('#171221',11,[7,kicking?-36:-56],[17,kicking?-28:-50],[x,y]);
-    line(color,7,[7,kicking?-36:-56],[17,kicking?-28:-50],[x,y]);
+    const x=release?(kicking?42:36):16, y=low?(kicking?-14:-26):kicking?-21:-50;
+    const armStart=[7,low?-31:kicking?-36:-56];
+    const elbow=[17,low?-23:kicking?-28:-50];
+    line('#171221',11,armStart,elbow,[x,y]);
+    line(color,7,armStart,elbow,[x,y]);
     if(kicking)line('#f5f1ef',4,[x-3,y+2],[x+5,y+2]);
   }
   if(cast&&!cast.released)box(15,-56,6,9,'#f7e8ff',null);

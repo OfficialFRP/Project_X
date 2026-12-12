@@ -96,7 +96,7 @@ function storyPanel(kind){
   }else if(kind==='transition'){
     const entry={...transitionScene(s.index),frame:'departure'};
     const unlockMessage=s.index===3?'<p class="rescue-unlock">Emmy is now playable. Select her on the city map or in the pause menu.</p>':'';
-    panel.innerHTML=sceneArt({...entry,chapter:s.index})+'<div class="story-copy"><p class="tag">'+c.title+' cleared</p><h2>'+entry.speaker+'</h2><p>' +entry.text+'</p>'+unlockMessage+'<button class="primary" data-go="story">Return to the city map</button></div>';
+    panel.innerHTML=sceneArt({...entry,chapter:s.index})+'<div class="story-copy"><p class="tag">'+c.title+' cleared</p><h2>'+entry.speaker+'</h2><p>' +entry.text+'</p>'+unlockMessage+'<nav><button class="primary" data-go="next-chapter">Next chapter</button><button data-go="story">City map</button></nav></div>';
   }else if(kind==='reunion'){
     const entry=s.dialogue===0?campaignScene('Emmy','The tower is evacuated. Whatever they built into you, you used it to get people out.',11):campaignScene('X','I only knew who I was because you gave me a chance to choose.',11);
     panel.innerHTML=sceneArt({...entry,chapter:s.index,frame:'embrace'})+'<div class="story-copy"><h2>'+entry.speaker+'</h2><p>'+entry.text+'</p><button class="primary" data-go="story-continue">Continue</button></div>';
@@ -115,7 +115,11 @@ function beginStory(index){
     show('saves');
     return;
   }
+  const previous=run?.story;
+  const carry=previous?.phase==='clear'&&previous.index+1===index?
+    {hp:run.hp,reserve:run.reserve,ammo:run.ammo,lives:run.lives}:null;
   play();
+  if(carry)Object.assign(run,carry);
   run.story={index,section:1,phase:'search-mini',kills:0,cores:0,dialogue:0,hazards:[],supportAt:0,supports:0,boss:null};
   storyPanel(index===0?'prologue':'chapter-title');
 }
@@ -175,9 +179,13 @@ function onStoryKill(enemy){
   const r=run,s=r.story;
   if(enemy.mainBoss){
     const chapter=chapters[s.index];
-    s.phase=chapter.demonKind&&!enemy.demon?'transform':'clear';
+    s.afterLoot=chapter.demonKind&&!enemy.demon?'transform':'clear';
+    s.phase='loot';
+    s.lootUntil=r.time+5;
+    r.enemyShots.length=0;
+    r.notice={text:'Collect boss loot',t:5};
     s.boss=null;s.hazards.length=0;
-    if(s.phase==='transform')unlock('vessel');
+    if(s.afterLoot==='transform')unlock('vessel');
     if(enemy.demon)unlock('demon');
     return;
   }
@@ -193,6 +201,10 @@ function onStoryKill(enemy){
 }
 function updateStory(){
   const r=run,s=r.story;
+  if(s.phase==='loot'){
+    if(r.time<s.lootUntil)return;
+    s.phase=s.afterLoot;
+  }
   if(s.phase==='transform'){s.phase='interlude';storyPanel('manifestation');return;}
   if(s.phase==='clear'){
     if(!profile.storyCleared.includes(s.index))profile.storyCleared.push(s.index);
@@ -270,6 +282,7 @@ function drawStoryHazards(){
   }
 }
 function storyObjective(s){
+  if(s.phase==='loot')return 'Collect boss loot · '+Math.max(0,Math.ceil(s.lootUntil-run.time))+'s';
   if(s.phase==='mini')return 'Defeat '+chapterMini(chapters[s.index]).name;
   if(s.phase==='main')return 'Defeat '+(s.boss?.kind.name||chapters[s.index].boss.name);
   return (chapterLayouts[s.index]?.sections[s.section-1]||chapters[s.index].district)+' · Core '+s.cores+'/4 · Next drop '+(CORE_KOS-s.kills%CORE_KOS)+' KOs';

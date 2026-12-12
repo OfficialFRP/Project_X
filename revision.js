@@ -101,3 +101,69 @@ function fullAnimePortrait(name){
   }
   return null;
 }
+
+function dropBossLoot(enemy){
+  const pickups=enemy.mainBoss?
+    ['health','bills','cards','health','bills','cards','bills']:
+    ['health','bills','health','cards','bills'];
+  const surfaces=run.platforms.filter(platform=>!(platform.hp<=0)&&platform.w>=48&&platform.y>=enemy.y-7&&
+    enemy.x>=platform.x&&enemy.x<=platform.x+platform.w);
+  const floor=surfaces.reduce((nearest,platform)=>!nearest||platform.y<nearest.y?platform:nearest,null);
+  const spacing=floor?Math.min(30,(floor.w-32)/(pickups.length-1)):30;
+  const minimum=floor?floor.x+16:34;
+  const maximum=floor?floor.x+floor.w-16:Infinity;
+  const first=clamp(enemy.x-spacing*(pickups.length-1)/2,minimum,maximum-spacing*(pickups.length-1));
+  pickups.forEach((type,i)=>spawnLoot(first+i*spacing,floor?.y??street,type));
+}
+
+const supplies={
+  cards:{name:'Card Pack',amount:52,price:18,description:'+52 cards for this run',art:0},
+  health:{name:'Health Pack',amount:50,price:25,description:'+50 HP, including reserve',art:null}
+};
+function suppliesShop(){
+  const total=run.cash+profile.cash;
+  return '<div class="supply-stock"><h3>Use now</h3><p>Available $'+total+' · Run cash is used first.</p><div class="decks">'+
+    Object.entries(supplies).map(([id,item])=>{
+      const full=id==='health'&&run.hp>=MAX_HEALTH&&run.reserve>=MAX_RESERVE;
+      const icon=item.art===null?'<span class="supply-health-icon" aria-hidden="true">✚</span>':shopSprite(item.art,item.name);
+      return '<article style="--deck:#92daff"><b>'+item.name+'</b>'+icon+'<small>'+item.description+'</small><button data-supply="'+id+'" '+
+        (full||total<item.price?'disabled':'')+'>'+(full?'Health full':'Buy & Use $'+item.price)+'</button></article>';
+    }).join('')+'</div></div>';
+}
+function buySupply(id){
+  if(mode!=='paused'||page!=='pause-shop'||!run||!Object.hasOwn(supplies,id))return;
+  const item=supplies[id];
+  if(profile.cash+run.cash<item.price||id==='health'&&run.hp>=MAX_HEALTH&&run.reserve>=MAX_RESERVE)return;
+  const paidFromRun=Math.min(run.cash,item.price);
+  run.cash-=paidFromRun;
+  profile.cash-=item.price-paidFromRun;
+  if(id==='health')healPlayer(item.amount);
+  else run.ammo+=item.amount;
+  run.notice={text:item.name+' used',t:2.6};
+  sound('pickup');
+  save();
+  show('pause-shop');
+}
+
+const skinActionsX=new Image(),skinActionsEmmy=new Image(),crowshadeMotion=new Image();
+const skinActionLoads=()=>[
+  ()=>preload(skinActionsX,skinActionXAsset),
+  ()=>preload(skinActionsEmmy,skinActionEmmyAsset),
+  ()=>preload(crowshadeMotion,crowshadeWingAsset)
+];
+function costumeAction(skin,emmy,row){
+  const image=emmy?skinActionsEmmy:skinActionsX;
+  if(skin<3||!image.naturalWidth)return null;
+  const frames=emmy?skinActionEmmyFrames:skinActionXFrames;
+  return [image,frames,skin-3+8*row];
+}
+function drawCrowshadeFlap(r,emmy){
+  const elapsed=Math.max(0,r.time-(r.wingStart??r.time));
+  const downstroke=Math.sin(elapsed*22)<0;
+  const frame=(downstroke?2:0)+(emmy?1:0);
+  const [x,y,w,h]=crowshadeWingFrames[frame];
+  const [center,feet,body]=crowshadeWingAnchors[frame];
+  const scale=69/(h*body);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(crowshadeMotion,x,y,w,h,-w*scale*center,-h*scale*feet,w*scale,h*scale);
+}
