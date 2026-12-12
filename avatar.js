@@ -78,15 +78,18 @@ function avatarPose(r){
   if(frame===0)ctx.scale(1,1+Math.sin(clock*4)*.015);
 
   const bodyShift=attack?.landed?8:0;
-  if(fullEmmy){
+  const jumpPose=air&&!flip&&!attack&&!cast&&!r.climbing&&armsOutJump(skin,emmy);
+  if(flap&&useMovement&&crowshadeMotion.naturalWidth){
+    drawCrowshadeFlap(r,emmy);
+  }else if(jumpPose?.[0]?.naturalWidth){
+    art(...jumpPose,0,0,76);
+  }else if(fullEmmy){
     const movementHeight=frame===11?61:frame===5?55:frame===4?76:84;
     art(emmyMoves,emmyMoveFrames,frame,0,running?gait.bob:0,movementHeight,bodyShift);
   }else if(action){
     const size=r.climbing?91:cast?(cast.low?54:84):attack.low?47:84;
     if(r.climbing&&Math.floor(r.step)%2===1)ctx.scale(-1,1);
     drawAlignedCostume(action,r.climbing?Math.sin(r.step*Math.PI)*1.8:0,size);
-  }else if(flap&&useMovement&&crowshadeMotion.naturalWidth){
-    drawCrowshadeFlap(r,emmy);
   }else if(useMovement){
     drawAlignedCostume(movement,running?gait.bob:0,low?47:flip?61:air?76:84);
   }else if(running)kineticSprite(image,frames,index,84,r.step*15,gait.bob);
@@ -137,7 +140,7 @@ function avatarPose(r){
 
 function updatePatrol(enemy,dt){
   const r=run, dx=r.x-enemy.x, dy=Math.abs(r.y-enemy.y);
-  const sight=enemy.gun?650:360;
+  const sight=(enemy.gun?650:360)*(activeOrb(r)==='green'?1.24:1);
   const height=enemy.home?118:105;
   if(Math.abs(dx)<sight&&dy<height)enemy.alert=1.35;
   else enemy.alert=Math.max(0,enemy.alert-dt);
@@ -147,7 +150,7 @@ function updatePatrol(enemy,dt){
     enemy.face=Math.sign(dx)||enemy.face;
     const reach=enemy.kind.reach;
     if(enemy.gun&&r.time>=enemy.nextShot&&dy<105&&Math.abs(dx)<sight){
-      fireEnemy(enemy);enemy.nextShot=r.time+3;
+      fireEnemy(enemy);enemy.nextShot=r.time+enemyShotInterval(3);
     }
     if(Math.abs(dx)<reach&&dy<43&&enemy.cool<=0){
       if(damageX(enemy.kind.hit,enemy.x))r.cash=Math.max(0,r.cash-(enemy.kind.steal||0));
@@ -159,7 +162,7 @@ function updatePatrol(enemy,dt){
     const crow=enemy.kind.weapon&&liveCrows().find(bird=>Math.hypot(bird.x-enemy.x,bird.y-enemy.y+42)<435);
     if(crow&&r.time>=enemy.nextShot){
       enemy.face=Math.sign(crow.x-enemy.x)||enemy.face;
-      fireEnemy(enemy,crow);enemy.nextShot=r.time+2.65;
+      fireEnemy(enemy,crow);enemy.nextShot=r.time+enemyShotInterval(2.65);
     }
     const xMin=enemy.home?enemy.home.x+22:Math.max(25,enemy.patrolCenter-92);
     const xMax=enemy.home?enemy.home.x+enemy.home.w-22:enemy.patrolCenter+92;

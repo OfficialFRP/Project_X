@@ -196,9 +196,14 @@ function sceneArt(scene){
   return '<img class="comic-image comic-stage" src="'+panels[index]+'" alt="'+caption+'">';
 }
 function prologuePanels(){
-  return [...openingLore,...extraScenes.slice(0,2)].map((scene,i)=>({
+  const panels=[...openingLore,...extraScenes.slice(0,2)].map((scene,i)=>({
     ...scene,prologue:[0,1,2,1,2][i],frame:i===4?'receipt':undefined
   }));
+  panels.splice(4,0,
+    {speaker:'Emmy',frame:'abduction',text:'They have the door covered. If I slide the duplicate freight receipt under the threshold, X will know where to look.'},
+    {speaker:'X',frame:'break-in',text:'The receipt points to the syndicate’s Glassworks complex. I’ll break in through the loading side and find out where they took her.'}
+  );
+  return panels;
 }
 function chapterEntry(chapter){
   return {chapter,speaker:'Chapter '+(chapter+1),frame:'entry',text:chapters[chapter].intro};
@@ -235,7 +240,7 @@ function storyBoard(index=boardIndex){
 function speech(scene){
   const box=$('speech');
   const contextual={...scene,chapter:run.story?.index};
-  box.innerHTML=sceneArt(contextual)+'<div><b>'+scene.speaker+'</b><p>'+scene.text+'</p>'+storySide(contextual)+'</div>';
+  box.innerHTML=sceneArt(contextual)+'<div>'+storySlideNumber(contextual)+'<b>'+scene.speaker+'</b><p>'+scene.text+'</p>'+storySide(contextual)+'</div>';
   box.hidden=false;
   run.speechUntil=run.time+5;
 }

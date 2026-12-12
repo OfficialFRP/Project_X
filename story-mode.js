@@ -81,20 +81,26 @@ function storyPanel(kind){
   panel.hidden=false;panel.className='story-panel';
   panel.style.backgroundImage='';
   panel.style.setProperty('--chapter-color',c.color);
+  let numbered=null;
   if(kind==='prologue'){
     const entry=prologuePanels()[s.dialogue];
+    numbered=entry;
     panel.innerHTML=sceneArt(entry)+'<div class="story-copy"><p class="tag">Prologue</p><h2>'+entry.speaker+'</h2><p>'+entry.text+'</p><button class="primary" data-go="story-continue">Continue</button></div>';
   }else if(kind==='chapter-title'){
+    numbered=chapterEntry(s.index);
     panel.innerHTML=sceneArt(chapterEntry(s.index))+'<div class="story-copy"><p class="tag">Chapter '+(s.index+1)+' · '+c.district+'</p><h2>'+c.title+'</h2><p>'+c.intro+'</p><p class="story-side">Target · '+c.boss.name+' · '+antagonistRoles[s.index]+'</p><button class="primary" data-go="story-continue">Enter chapter</button></div>';
   }else if(kind==='comic'){
     const line=c.dialogue[s.dialogue];
+    numbered={speaker:line[0],text:line[1],chapter:s.index};
     const scene=s.index<4?{speaker:line[0],text:line[1],panel:s.index,original:true}:campaignScene(line[0],line[1],Math.min(10,s.index+1));
     panel.innerHTML=sceneArt({...scene,chapter:s.index})+'<div class="story-copy"><h2>'+scene.speaker+'</h2><p>'+scene.text+'</p><button class="primary" data-go="story-continue">Continue</button></div>';
   }else if(kind==='manifestation'){
     const entry={...summoningScene(s.index),chapter:s.index,frame:'ritual'};
+    numbered=entry;
     panel.innerHTML=sceneArt({...entry,chapter:s.index})+'<div class="story-copy"><p class="tag">The summoning</p><h2>'+entry.speaker+'</h2><p>'+entry.text+'</p>'+storySide(entry)+'<button class="primary" data-go="story-continue">Face '+c.demon+'</button></div>';
   }else if(kind==='transition'){
     const entry={...transitionScene(s.index),frame:'departure'};
+    numbered={...entry,chapter:s.index};
     const unlockMessage=s.index===3?'<p class="rescue-unlock">Emmy is now playable. Select her on the city map or in the pause menu.</p>':'';
     panel.innerHTML=sceneArt({...entry,chapter:s.index})+'<div class="story-copy"><p class="tag">'+c.title+' cleared · '+formatRunTime(s.completedAt??run.time)+'</p><h2>'+entry.speaker+'</h2><p>' +entry.text+'</p>'+unlockMessage+'<nav><button class="primary" data-go="next-chapter">Next chapter</button><button data-go="story">City map</button></nav></div>';
   }else if(kind==='reunion'){
@@ -107,6 +113,15 @@ function storyPanel(kind){
   }else{
     panel.innerHTML='<img src="'+chapterAssets[s.index]+'" alt="'+c.district+' skyline"><div class="story-copy"><h2>'+c.title+' cleared</h2><p>'+c.outro+'</p><button class="primary" data-go="story">Return to the city map</button></div>';
   }
+  if(!numbered&&['reunion','ending','thanks'].includes(kind)){
+    const pages=boardPages();numbered=pages.at(kind==='thanks'?-1:-2);
+  }
+  if(numbered)panel.insertAdjacentHTML('beforeend',storySlideNumber(numbered));
+  if(kind==='prologue'||kind==='chapter-title'||kind==='comic'&&s.dialogue>0||
+    kind==='reunion'&&s.dialogue>0||kind==='ending'||kind==='thanks'){
+    panel.querySelector('.story-copy')?.insertAdjacentHTML('beforeend','<button data-go="story-back">Back</button>');
+  }
+
 }
 function beginStory(index){
   if(!storyUnlocked(index))return;
@@ -117,17 +132,25 @@ function beginStory(index){
   }
   const previous=run?.story;
   const carry=previous?.phase==='clear'&&previous.index+1===index?
-    {hp:run.hp,reserve:run.reserve,ammo:run.ammo,lives:run.lives,orbUntil:Math.max(0,run.orbUntil-run.time)}:null;
+    {hp:run.hp,reserve:run.reserve,ammo:run.ammo,lives:run.lives,orbUntil:Math.max(0,run.orbUntil-run.time),orbKind:run.orbKind}:null;
   play();
   if(carry)Object.assign(run,carry);
   run.story={index,section:1,phase:'search-mini',kills:0,cores:0,dialogue:0,hazards:[],supportAt:0,supports:0,boss:null};
   storyPanel(index===0?'prologue':'chapter-title');
 }
+function previousStoryPanel(){
+  const s=run.story;
+  if(page==='chapter-title'&&s.index===0){s.dialogue=prologuePanels().length-1;storyPanel('prologue');}
+  else if(page==='chapter-title'||page==='prologue'&&s.dialogue===0)show('story');
+  else if(page==='ending'){s.dialogue=1;storyPanel('reunion');}
+  else if(page==='thanks')storyPanel('ending');
+  else if(s.dialogue>0&&['prologue','comic','reunion'].includes(page)){s.dialogue--;storyPanel(page);}
+}
 function continueStory(){
   const s=run.story;
   if(page==='prologue'){
     s.dialogue++;
-    if(s.dialogue<openingLore.length+2)storyPanel('prologue');
+    if(s.dialogue<prologuePanels().length)storyPanel('prologue');
     else {s.dialogue=0;storyPanel('chapter-title');}
   }else if(page==='chapter-title'){
     resume();
