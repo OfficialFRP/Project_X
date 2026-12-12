@@ -58,11 +58,17 @@ function storyPanel(kind){
   panel.hidden=false;panel.className='story-panel';
   panel.style.backgroundImage='';
   panel.style.setProperty('--chapter-color',c.color);
-  if(kind==='chapter-title'){
+  if(kind==='prologue'){
+    const entry=extraScenes[s.dialogue];
+    panel.innerHTML=sceneArt(entry)+'<div class="story-copy"><p class="tag">Prologue</p><h2>'+entry.speaker+'</h2><p>'+entry.text+'</p><button class="primary" data-go="story-continue">Continue</button></div>';
+  }else if(kind==='chapter-title'){
     panel.innerHTML='<img src="'+chapterAssets[s.index]+'" alt="'+c.district+' at night"><div class="story-copy"><p class="tag">Chapter '+(s.index+1)+' · '+c.district+'</p><h2>'+c.title+'</h2><p>'+c.intro+'</p><button class="primary" data-go="story-continue">Enter chapter</button></div>';
   }else if(kind==='comic'){
     const line=c.dialogue[s.dialogue];
     panel.innerHTML='<div class="comic-image" role="img" aria-label="Chapter investigation panel" style="background-image:url('+comicAsset+');background-position:'+((s.index%2)*100)+'% '+(Math.floor(s.index/2)*100)+'%"></div><div class="story-copy"><h2>'+line[0]+'</h2><p>'+line[1]+'</p><button class="primary" data-go="story-continue">Continue</button></div>';
+  }else if(kind==='reunion'){
+    const entry=extraScenes[6+s.dialogue];
+    panel.innerHTML=sceneArt(entry)+'<div class="story-copy"><h2>'+entry.speaker+'</h2><p>'+entry.text+'</p><button class="primary" data-go="story-continue">Continue</button></div>';
   }else if(kind==='ending'){
     panel.innerHTML='<img src="'+endingAsset+'" alt="X and Emmy embrace a safe distance from a burning building"><div class="story-copy"><h2>Found You</h2><p>Emmy pulls X close as sirens approach. Behind them, flames light the sky over the data campus.</p><button class="primary" data-go="story-continue">Continue</button></div>';
   }else if(kind==='thanks'){
@@ -79,106 +85,86 @@ function beginStory(index){
     return;
   }
   play();
-  run.story={index,section:1,phase:'section',kills:0,dialogue:0,spawned:0,hazards:[],supportAt:0,supports:0};
-  prepareSection(1);
-  storyPanel('chapter-title');
+  run.story={index,section:1,phase:'search-mini',kills:0,cores:0,dialogue:0,hazards:[],supportAt:0,supports:0,boss:null};
+  storyPanel(index===0?'prologue':'chapter-title');
 }
 function continueStory(){
-  if(page==='chapter-title')resume();
-  else if(page==='comic'){
-    run.story.dialogue++;
-    if(run.story.dialogue<chapters[run.story.index].dialogue.length)storyPanel('comic');
-    else {prepareSection(2);resume();}
+  const s=run.story;
+  if(page==='prologue'){
+    s.dialogue++;
+    if(s.dialogue<2)storyPanel('prologue');
+    else {s.dialogue=0;storyPanel('chapter-title');}
+  }else if(page==='chapter-title'){
+    resume();
+  }else if(page==='comic'){
+    s.dialogue++;
+    if(s.dialogue<chapters[s.index].dialogue.length)storyPanel('comic');
+    else resume();
+  }else if(page==='reunion'){
+    s.dialogue++;
+    if(s.dialogue<2)storyPanel('reunion');
+    else storyPanel('ending');
   }else if(page==='ending')storyPanel('thanks');
 }
-function prepareSection(section){
+function collectStoryCore(){
   const r=run,s=r.story;
-  s.section=section;s.phase='section';s.kills=0;s.spawned=0;s.hazards=[];s.supports=0;
-  r.x=115;r.y=street;r.vx=0;r.vy=0;r.jumps=0;r.cam=0;r.camY=0;r.grapple=null;r.surface=null;r.dropPlatform=null;r.attack=null;r.throwAnim=null;r.pendingCards=[];r.crowHold=null;r.crowGuard=false;
-  r.inv=Math.max(r.inv,.85);r.hp=Math.min(MAX_HEALTH,r.hp+(section>1?48:0));r.ammo+=section>1?22:0;
-  r.enemies=[];r.enemyShots=[];r.shots=[];r.fx=[];r.loot=[];r.arena=null;
-  const layout=chapterLayouts[s.index], shift=(section-2)*24;
-  const levels=layout.platforms.map(([x,y,w],i)=>({
-    x:x+shift*(i===1?-1:1),y:y-(section-1)*(i===0?7:13),w,kind:i===0?'escape':i===1?'roof':'tower'
-  }));
-  for(const [i,ledge] of levels.entries()){
-    const ground=levels[i-1];
-    const start=ground?Math.max(ledge.x+15,ground.x+10):0;
-    const end=ground?Math.min(ledge.x+ledge.w-15,ground.x+ground.w-10):0;
-    ledge.ladder=start<end?(start+end)/2:ledge.x+ledge.w*.54;
-    ledge.foot=start<end?ground.y:street;
-  }
-  r.platforms=[...levels,...layout.obstacles.slice(section===1?0:1).map((x,i)=>({
-    x:x+shift,y:street-45-i*7,w:58+i*4,kind:'crate',hp:32,chapterProp:true
-  }))];
-  r.platforms.push({x:levels[2].x+levels[2].w*.65,y:levels[2].y-32,w:48,kind:'crate',hp:28,chapterProp:true,baseY:levels[2].y});
-  const high=levels[2];
-  r.anchors=[{x:high.x+24,y:high.y-112,pole:true},{x:high.x+high.w-19,y:high.y-112,pole:true},{x:high.x+high.w*.55,y:high.y-101,wire:true}];
-  spawnLoot(levels[0].x+levels[0].w*.58,levels[0].y,'cards');
-  spawnLoot(levels[1].x+levels[1].w*.61,levels[1].y,'health');
-  r.notice={text:layout.sections[section-1]+' · Section '+section+' of 3',t:2.6};
-  refillStoryWave();
-}
-function refillStoryWave(){
-  const r=run,s=r.story,c=chapters[s.index];
-  const target=s.section===1?8:s.section===2?12:20;
-  const maxLive=s.section===1?3:4;
-  const living=r.enemies.filter(e=>e.hp>0).length;
-  for(let i=living;i<maxLive&&s.spawned<target;i++){
-    const kind=s.spawned%3===0||s.section>=2&&s.spawned%3===1?c.enemy:foes[s.spawned%foes.length];
-    const right=r.x<=W/2;
-    const place=clearStreetPosition(right?W-84-i*37:84+i*37,48,W-48);
-    const guard=makeEnemy(kind,place,Boolean(kind.gun)||kind===foes[1]);
-    guard.cool=.9;
-    r.enemies.push(guard);s.spawned++;
+  if(!s||!s.phase.startsWith('search'))return;
+  s.cores++;
+  unlock('core');
+  if(s.cores===4){unlock('fourcores');return;}
+  if(s.phase==='search-mini'&&s.cores===1){
+    s.section=2;s.dialogue=0;storyPanel('comic');
+  }else if(s.phase==='search-mini'&&s.cores===2){
+    s.section=3;
+    speech({speaker:'X',text:chapters[s.index].outro,panel:s.index,original:true});
   }
 }
 function enterStoryBoss(main){
   const r=run,s=r.story,c=chapters[s.index],kind=main?c.boss:bosses[c.mini];
   s.phase=main?'main':'mini';s.hazards.length=0;
-  r.enemies=[];r.enemyShots=[];r.shots=[];r.grapple=null;
-  r.x=clearStreetPosition(r.x,77,W-77);r.y=street;r.vx=0;r.vy=0;r.jumps=0;r.inv=Math.max(r.inv,1);
-  const boss=makeEnemy(kind,clearStreetPosition(r.x<W/2?W-85:85,40,W-40),true);
-  Object.assign(boss,{boss:true,mainBoss:main,maxHp:kind.hp,travel:0,attack:null,cool:.65,areaAt:r.time+3.8});
-  r.arena={left:0,right:W,boss};
-  if(main){
-    s.supportAt=r.time+2.6;s.supports=3;
-    for(const x of [255,772])r.enemies.push(makeEnemy(c.enemy,clearStreetPosition(x,48,W-48),Boolean(c.enemy.gun)));
-  }
+  r.loot=r.loot.filter(item=>item.type!=='core');
+  const ahead=r.cam+W-97;
+  const boss=makeEnemy(kind,clearStreetPosition(Math.max(r.x+184,ahead),r.cam+60,r.cam+W+135),true);
+  Object.assign(boss,{boss:true,mainBoss:main,maxHp:kind.hp,travel:0,attack:null,cool:.95,areaAt:r.time+4.1});
+  s.boss=boss;
+  if(main){s.supportAt=r.time+1.65;s.supports=5;}
+  speech(main?extraScenes[s.index+2]:{speaker:kind.name,text:c.boss.name+' wants that data back. You’ll have to get past me first.',panel:s.index,original:true});
   r.notice={text:(main?'Main boss · ':'Mini-boss · ')+kind.name,t:3};
 }
 function onStoryKill(enemy){
   const r=run,s=r.story;
-  if(enemy.mainBoss){s.phase='clear';s.hazards.length=0;return;}
+  if(enemy.mainBoss){s.phase='clear';s.boss=null;s.hazards.length=0;return;}
   if(enemy.boss){
-    s.phase='reinforcements';s.kills=0;s.spawned=0;s.hazards.length=0;
+    s.phase='search-main';s.boss=null;s.kills=0;s.cores=0;s.hazards.length=0;
     r.ammo+=18;
-    r.notice={text:'Defeat 20 reinforcements',t:3};
+    speech({speaker:'X',text:'That bought me an opening. Four more fragments and I can trace '+chapters[s.index].boss.name+' directly.',panel:s.index,original:true});
     return;
   }
-  if(s.phase==='section'||s.phase==='reinforcements')s.kills++;
+  if(!s.phase.startsWith('search'))return;
+  s.kills++;
+  if(s.kills%12===0)spawnLoot(enemy.x,enemy.y,'core');
 }
 function updateStory(){
   const r=run,s=r.story;
   if(s.phase==='clear'){
     if(!profile.storyCleared.includes(s.index))profile.storyCleared.push(s.index);
+    unlock(['glass','iron','neon','ledger'][s.index]);
     profile.cash+=r.cash;r.cash=0;save();
-    storyPanel(s.index===3?'ending':'chapter-clear');
+    $('speech').hidden=true;
+    s.dialogue=0;
+    storyPanel(s.index===3?'reunion':'chapter-clear');
     return;
   }
   if(s.phase==='main'){
-    if(s.supports>0&&r.time>=s.supportAt&&r.enemies.filter(enemy=>enemy.hp>0).length<2){
+    if(s.supports>0&&r.time>=s.supportAt&&r.enemies.filter(enemy=>enemy.hp>0&&Math.abs(enemy.x-r.x)<540).length<5){
       const kind=chapters[s.index].enemy;
-      r.enemies.push(makeEnemy(kind,clearStreetPosition(r.x<W/2?W-63:63,45,W-45),Boolean(kind.gun)));
-      s.supports--;s.supportAt=r.time+3.8;
+      const x=clearStreetPosition(r.cam+W-58,r.cam+45,r.cam+W+55);
+      r.enemies.push(makeEnemy(kind,x,Boolean(kind.gun)));
+      s.supports--;s.supportAt=r.time+3.2;
     }
     return;
   }
-  if(s.phase==='mini')return;
-  if(s.section===1&&s.kills>=8){storyPanel('comic');return;}
-  if(s.section===2&&s.kills>=12){prepareSection(3);return;}
-  if(s.section===3&&s.kills>=20){enterStoryBoss(s.phase==='reinforcements');return;}
-  refillStoryWave();
+  if(s.phase.startsWith('search')&&s.cores>=4)enterStoryBoss(s.phase==='search-main');
 }
 function mainBossHazard(enemy,dt){
   const r=run,s=r.story;
@@ -188,7 +174,7 @@ function mainBossHazard(enemy,dt){
     const pattern=style===0?[[0,115,.72,.65]]:style===1?[[-104,78,.78,.38],[104,78,.97,.38]]:
       style===2?[[0,93,.57,.32],[-130,61,.88,.32]]:[[-146,67,.78,.40],[0,67,.98,.40],[146,67,1.18,.40]];
     for(const [offset,width,left,hot] of pattern){
-      s.hazards.push({x:clamp(r.x+offset,62,W-62),y:clamp(r.y,-125,street),width,left,hot,hit:false,owner:enemy});
+      s.hazards.push({x:clamp(r.x+offset,r.cam+30,r.cam+W-30),y:clamp(r.y,-125,street),width,left,hot,hit:false,owner:enemy});
     }
   }
   for(const hazard of s.hazards){
@@ -205,17 +191,29 @@ function drawStoryHazards(){
     const color=h.owner.kind.color, active=h.left<=0;
     ctx.fillStyle=active?color+'64':color+'24';ctx.strokeStyle=color;ctx.lineWidth=3;
     ctx.beginPath();ctx.ellipse(h.x,h.y-2,h.width,25,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-    if(active)for(let i=-3;i<=3;i++){
-      const x=h.x+i*h.width/4;
-      line(color,3,[x,h.y],[x+i*5,h.y-72],[x+i*12,h.y-100]);
+    ctx.save();
+    const intensity=active?Math.min(1,h.hot*5):1-clamp(h.left,0,1);
+    ctx.globalAlpha=.6+intensity*.3;
+    const glow=ctx.createRadialGradient(h.x,h.y-3,3,h.x,h.y-3,h.width);
+    glow.addColorStop(0,color+(active?'9c':'36'));glow.addColorStop(1,color+'00');
+    box(h.x-h.width,h.y-31,h.width*2,53,glow,null);
+    for(const ratio of [.42,.74,1]){
+      ctx.strokeStyle=color;ctx.lineWidth=1.4+ratio;
+      ctx.beginPath();ctx.ellipse(h.x,h.y-4,h.width*ratio,12+ratio*18,0,clock%6.28,clock%6.28+4.6);ctx.stroke();
     }
+    if(active)for(let i=-3;i<=3;i++){
+      const x=h.x+i*h.width/4,flicker=Math.sin(clock*34+i)*13;
+      const plume=45+intensity*65-Math.abs(i)*9;
+      line(color,3,[x,h.y],[x+i*8+flicker,h.y-plume*.55],[x+i*13,h.y-plume]);
+      line('#f1ebff',1.25,[x,h.y],[x+i*8+flicker,h.y-plume*.55],[x+i*13,h.y-plume]);
+    }
+    ctx.restore();
   }
 }
 function storyObjective(s){
   if(s.phase==='mini')return 'Defeat '+bosses[chapters[s.index].mini].name;
   if(s.phase==='main')return 'Defeat '+chapters[s.index].boss.name;
-  const goal=s.section===1?8:s.section===2?12:20;
-  return chapterLayouts[s.index].sections[s.section-1]+' · '+s.section+'/3 · Defeats '+Math.min(s.kills,goal)+'/'+goal+(s.phase==='reinforcements'?' · Reinforcements':'');
+  return chapterLayouts[s.index].sections[s.section-1]+' · Core '+s.cores+'/4 · Next drop '+(12-s.kills%12)+' KOs';
 }
 function rosterMenu(){
   mode='menu';page='characters';
@@ -237,6 +235,9 @@ function rosterMenu(){
     weak:decks[e.weakness].power+' charged cards',
     desc:e.desc||('Mini-boss serving '+chapters[i].boss.name+'.')
   }));
-  panel.innerHTML='<h2>Characters</h2><button data-go="menu">Back to title</button><div class="roster-grid">'+[...people,...regular,...bossesInfo].map(p=>
-    '<article><h3>'+p.name+'</h3><p>'+p.desc+'</p><small>Health '+(p.hp??'—')+' · '+p.damage+'</small><small>Susceptible to '+p.weak+'</small></article>').join('')+'</div>';
+  panel.innerHTML='<h2>Characters</h2><button data-go="menu">Back to title</button><div class="roster-grid">'+[...people,...regular,...bossesInfo].map((p,i)=>
+    '<article><canvas class="portrait" data-roster-portrait="'+i+'" width="144" height="138" aria-label="'+p.name+' sprite"></canvas><h3>'+p.name+'</h3><p>'+p.desc+'</p><small>Health '+(p.hp??'—')+' · '+p.damage+'</small><small>Susceptible to '+p.weak+'</small></article>').join('')+'</div>';
+  panel.insertAdjacentHTML('beforeend','<h2>Skins</h2>'+skinList());
+  paintSkinPreviews();
+  for(const canvas of panel.querySelectorAll('[data-roster-portrait]'))rosterPortrait(canvas,Number(canvas.dataset.rosterPortrait));
 }
