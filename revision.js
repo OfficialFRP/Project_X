@@ -301,7 +301,7 @@ function bossPoseLoads(){
     ()=>preload(jumpXArt,jumpXAsset),()=>preload(jumpEmmyArt,jumpEmmyAsset)];
 }
 function animatedBoss(e){
-  if(e.kind===bosses[0])return null;
+  if(e.kind===bosses[0]||e.kind===bosses[2])return null;
   const n=bossEffectIndex(e);
   if(n<0)return null;
   const group=n<4?0:n<9?1:n<13?2:n<18?3:4;

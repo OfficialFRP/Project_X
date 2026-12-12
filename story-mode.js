@@ -47,9 +47,9 @@ for(const [i,chapter] of chapters.entries()){
   chapter.boss.hp+=175;
 }
 for(const chapter of chapters){
-  if(chapter.miniKind)chapter.miniKind.hp=Math.round(chapter.miniKind.hp*1.8);
-  chapter.boss.hp=Math.round(chapter.boss.hp*1.85);
-  if(chapter.demonKind)chapter.demonKind.hp=Math.round(chapter.demonKind.hp*1.85);
+  if(chapter.miniKind)chapter.miniKind.hp=Math.round(Math.round(chapter.miniKind.hp*1.8)*1.2);
+  chapter.boss.hp=Math.round(Math.round(chapter.boss.hp*1.85)*1.2);
+  if(chapter.demonKind)chapter.demonKind.hp=Math.round(Math.round(chapter.demonKind.hp*1.85)*1.2);
 }
 const storyBackgrounds=chapters.map(()=>new Image());
 const storySpriteArt=new Image(),storyBossArt=new Image();
