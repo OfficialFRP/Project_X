@@ -96,10 +96,10 @@ function storyPanel(kind){
   }else if(kind==='transition'){
     const entry={...transitionScene(s.index),frame:'departure'};
     const unlockMessage=s.index===3?'<p class="rescue-unlock">Emmy is now playable. Select her on the city map or in the pause menu.</p>':'';
-    panel.innerHTML=sceneArt({...entry,chapter:s.index})+'<div class="story-copy"><p class="tag">'+c.title+' cleared</p><h2>'+entry.speaker+'</h2><p>' +entry.text+'</p>'+unlockMessage+'<nav><button class="primary" data-go="next-chapter">Next chapter</button><button data-go="story">City map</button></nav></div>';
+    panel.innerHTML=sceneArt({...entry,chapter:s.index})+'<div class="story-copy"><p class="tag">'+c.title+' cleared · '+formatRunTime(s.completedAt??run.time)+'</p><h2>'+entry.speaker+'</h2><p>' +entry.text+'</p>'+unlockMessage+'<nav><button class="primary" data-go="next-chapter">Next chapter</button><button data-go="story">City map</button></nav></div>';
   }else if(kind==='reunion'){
     const entry=s.dialogue===0?campaignScene('Emmy','The tower is evacuated. Whatever they built into you, you used it to get people out.',11):campaignScene('X','I only knew who I was because you gave me a chance to choose.',11);
-    panel.innerHTML=sceneArt({...entry,chapter:s.index,frame:'embrace'})+'<div class="story-copy"><h2>'+entry.speaker+'</h2><p>'+entry.text+'</p><button class="primary" data-go="story-continue">Continue</button></div>';
+    panel.innerHTML=sceneArt({...entry,chapter:s.index,frame:'embrace'})+'<div class="story-copy"><p class="tag">'+c.title+' cleared · '+formatRunTime(s.completedAt??run.time)+'</p><h2>'+entry.speaker+'</h2><p>'+entry.text+'</p><button class="primary" data-go="story-continue">Continue</button></div>';
   }else if(kind==='ending'){
     panel.innerHTML=sceneArt({speaker:'X and Emmy',frame:'embrace'})+'<div class="story-copy"><h2>Found You</h2><p>Emmy pulls X close as sirens approach. Behind them, flames light the sky over the biomedical tower.</p><button class="primary" data-go="story-continue">Continue</button></div>';
   }else if(kind==='thanks'){
@@ -117,7 +117,7 @@ function beginStory(index){
   }
   const previous=run?.story;
   const carry=previous?.phase==='clear'&&previous.index+1===index?
-    {hp:run.hp,reserve:run.reserve,ammo:run.ammo,lives:run.lives}:null;
+    {hp:run.hp,reserve:run.reserve,ammo:run.ammo,lives:run.lives,orbUntil:Math.max(0,run.orbUntil-run.time)}:null;
   play();
   if(carry)Object.assign(run,carry);
   run.story={index,section:1,phase:'search-mini',kills:0,cores:0,dialogue:0,hazards:[],supportAt:0,supports:0,boss:null};
@@ -180,6 +180,7 @@ function onStoryKill(enemy){
   if(enemy.mainBoss){
     const chapter=chapters[s.index];
     s.afterLoot=chapter.demonKind&&!enemy.demon?'transform':'clear';
+    if(s.afterLoot==='clear')s.completedAt=r.time;
     s.phase='loot';
     s.lootUntil=r.time+5;
     r.enemyShots.length=0;

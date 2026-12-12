@@ -117,32 +117,97 @@ function dropBossLoot(enemy){
 }
 
 const supplies={
-  cards:{name:'Card Pack',amount:52,price:18,description:'+52 cards for this run',art:0},
-  health:{name:'Health Pack',amount:50,price:25,description:'+50 HP, including reserve',art:null}
+  cards:{name:'Deck of Cards',amount:52,price:50,description:'+52 cards for this run',art:0},
+  doubles:{name:'Two Decks',amount:104,price:100,description:'+104 cards for this run',art:1},
+  health:{name:'Health Pack',amount:50,price:250,description:'+50 HP, including reserve',art:2},
+  restore:{name:'Full Restoration',price:500,description:'Fill both health bars',art:3},
+  orb:{name:'Invulnerability Orb',price:1000,description:'8 seconds of protection · Hold up to 3',art:4}
 };
-function suppliesShop(){
-  const total=run.cash+profile.cash;
-  return '<div class="supply-stock"><h3>Use now</h3><p>Available $'+total+' · Run cash is used first.</p><div class="decks">'+
-    Object.entries(supplies).map(([id,item])=>{
-      const full=id==='health'&&run.hp>=MAX_HEALTH&&run.reserve>=MAX_RESERVE;
-      const icon=item.art===null?'<span class="supply-health-icon" aria-hidden="true">✚</span>':shopSprite(item.art,item.name);
-      return '<article style="--deck:#92daff"><b>'+item.name+'</b>'+icon+'<small>'+item.description+'</small><button data-supply="'+id+'" '+
-        (full||total<item.price?'disabled':'')+'>'+(full?'Health full':'Buy & Use $'+item.price)+'</button></article>';
+function isHealing(id){return id==='health'||id==='restore';}
+function orbActive(r){return r.time<r.orbUntil;}
+function useOrb(){
+  if(!run||!(mode==='play'||mode==='paused'&&page==='pause-shop')||!profile.orbs||orbActive(run))return false;
+  profile.orbs--;
+  run.orbUntil=run.time+ORB_DURATION;
+  run.notice={text:'Invulnerable · 8 seconds',t:2};
+  burst(run.x,run.y-44,'#ffe3a1',18);
+  sound('pickup');
+  save();
+  return true;
+}
+function suppliesShop(paused){
+  const total=profile.cash+(paused?run.cash:0);
+  return '<div class="supply-stock"><h3>'+ (paused?'Supplies':'Power-ups')+'</h3>'+
+    (paused?'<p>Available $'+total+' · Run cash is used first.</p>':'')+'<div class="decks">'+
+    Object.entries(supplies).filter(([id])=>paused||id==='orb').map(([id,item])=>{
+      const orb=id==='orb',full=orb?profile.orbs>=MAX_ORBS:isHealing(id)&&run.hp>=MAX_HEALTH&&run.reserve>=MAX_RESERVE;
+      const use=orb&&paused?'<button data-use-orb '+(!profile.orbs||orbActive(run)?'disabled':'')+'>Use orb (U)</button>':'';
+      return '<article style="--deck:#92daff"><b>'+item.name+'</b><img class="shop-sprite" src="'+supplyIcons[item.art]+'" alt="'+item.name+'">'+
+        '<small>'+item.description+'</small>'+(orb?'<small>Carrying '+profile.orbs+'/'+MAX_ORBS+'</small>':'')+
+        '<button data-supply="'+id+'" '+(full||total<item.price?'disabled':'')+'>'+
+        (full?(orb?'Inventory full':'Health full'):(orb?'Buy $':'Buy & Use $')+item.price)+'</button>'+use+'</article>';
     }).join('')+'</div></div>';
 }
 function buySupply(id){
-  if(mode!=='paused'||page!=='pause-shop'||!run||!Object.hasOwn(supplies,id))return;
-  const item=supplies[id];
-  if(profile.cash+run.cash<item.price||id==='health'&&run.hp>=MAX_HEALTH&&run.reserve>=MAX_RESERVE)return;
-  const paidFromRun=Math.min(run.cash,item.price);
-  run.cash-=paidFromRun;
+  const paused=mode==='paused'&&page==='pause-shop';
+  const orb=id==='orb';
+  if(!Object.hasOwn(supplies,id)||!paused&&!(orb&&mode==='menu'&&page==='shop'))return;
+  if(!slots[slot]){show('saves');return;}
+  const item=supplies[id], cash=paused?run.cash:0;
+  if(profile.cash+cash<item.price||orb&&profile.orbs>=MAX_ORBS||
+    isHealing(id)&&run.hp>=MAX_HEALTH&&run.reserve>=MAX_RESERVE)return;
+  const paidFromRun=Math.min(cash,item.price);
+  if(paused)run.cash-=paidFromRun;
   profile.cash-=item.price-paidFromRun;
-  if(id==='health')healPlayer(item.amount);
+  if(orb)profile.orbs++;
+  else if(isHealing(id))healPlayer(id==='restore'?MAX_HEALTH+MAX_RESERVE:item.amount);
   else run.ammo+=item.amount;
-  run.notice={text:item.name+' used',t:2.6};
+  if(paused)run.notice={text:item.name+(orb?' acquired':' used'),t:2.6};
   sound('pickup');
   save();
-  show('pause-shop');
+  show(paused?'pause-shop':'shop');
+}
+function formatRunTime(seconds){
+  const whole=Math.max(0,Math.floor(seconds));
+  return Math.floor(whole/60)+':'+String(whole%60).padStart(2,'0');
+}
+function sampleTrail(r){
+  const powered=orbActive(r);
+  const moving=Math.hypot(r.vx,r.vy)>24||r.climbing||r.grapple;
+  r.trail=r.trail.filter(p=>r.time-p.at<(powered?.55:.24));
+  if(!moving||!powered&&!r.grapple&&Math.abs(r.vx)<220)return;
+  const last=r.trail.at(-1),y=r.y-(r.crawling?22:42);
+  if(!last||r.time-last.at>=.024)r.trail.push({x:r.x,y,at:r.time});
+}
+function drawPlayerAura(r){
+  const powered=orbActive(r), duration=powered?.55:.24;
+  if(r.trail.length>1){
+    ctx.save();
+    ctx.lineCap='round';
+    for(let i=1;i<r.trail.length;i++){
+      const a=r.trail[i-1],b=r.trail[i],fade=clamp(1-(r.time-b.at)/duration,0,1);
+      ctx.globalAlpha=fade*(powered?.64:.36);
+      const color=powered?'#ffe099':'#b8b3ff';
+      line(color,(powered?12:7)*fade,[a.x,a.y],[b.x,b.y]);
+      if(powered)line('#fff9ce',2*fade,[a.x,a.y],[b.x,b.y]);
+    }
+    ctx.restore();
+  }
+  ctx.save();
+  if(powered){
+    ctx.shadowColor='#fff0af';
+    ctx.shadowBlur=16+Math.sin(clock*11)*5;
+  }
+  drawPlayer(r);
+  ctx.restore();
+  if(!powered)return;
+  for(let i=0;i<7;i++){
+    const angle=clock*(2.8+i*.11)+i*2.399;
+    const x=r.x+Math.cos(angle)*(26+i*2),y=r.y-43+Math.sin(angle)*(29+i);
+    const size=1.8+1.75*(1+Math.sin(clock*13+i))*.5;
+    line('#fff2bd',1.35,[x-size,y],[x+size,y]);
+    line('#fff6d5',1.2,[x,y-size],[x,y+size]);
+  }
 }
 
 const skinActionsX=new Image(),skinActionsEmmy=new Image(),crowshadeMotion=new Image();
@@ -166,4 +231,18 @@ function drawCrowshadeFlap(r,emmy){
   const scale=69/(h*body);
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(crowshadeMotion,x,y,w,h,-w*scale*center,-h*scale*feet,w*scale,h*scale);
+}
+
+function drawAlignedCostume([image,frames,index],y,height){
+  let anchors;
+  if(image===skinActionsX)anchors=skinActionXCenters;
+  else if(image===skinActionsEmmy)anchors=skinActionEmmyCenters;
+  else if(image===xCostumeMoves)anchors=xCostumeCenters;
+  else if(image===emmyCostumeMoves)anchors=emmyCostumeCenters;
+  else anchors=rewardCostumeCenters;
+  const [x,top,w,h]=frames[index],width=height*w/h;
+  ctx.save();
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(image,x,top,w,h,-width*anchors[index],y-height,width,height);
+  ctx.restore();
 }

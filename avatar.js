@@ -39,7 +39,7 @@ function rotatePlayerPose(angle){
   ctx.translate(0,39);
 }
 function costumeGrip(skin,emmy){
-  const grips=emmy?emmyCostumeGrips:xCostumeGrips;
+  const grips=emmy?emmyMotionGrips:xMotionGrips;
   return grips[skin-3];
 }
 function avatarPose(r){
@@ -78,22 +78,17 @@ function avatarPose(r){
   if(frame===0)ctx.scale(1,1+Math.sin(clock*4)*.015);
 
   const bodyShift=attack?.landed?8:0;
-  let usedMask=false;
-  if(emmy&&skin===0&&r.masked&&emmyOutfits.naturalWidth){
-    if(running)kineticSprite(emmyOutfits,emmyOutfitFrames,1,84,r.step*15,gait.bob);
-    else art(emmyOutfits,emmyOutfitFrames,1,0,0,84,bodyShift);
-    usedMask=true;
-  }else if(fullEmmy){
+  if(fullEmmy){
     const movementHeight=frame===11?61:frame===5?55:frame===4?76:84;
     art(emmyMoves,emmyMoveFrames,frame,0,running?gait.bob:0,movementHeight,bodyShift);
   }else if(action){
     const size=r.climbing?91:cast?(cast.low?54:84):attack.low?47:84;
     if(r.climbing&&Math.floor(r.step)%2===1)ctx.scale(-1,1);
-    art(...action,0,r.climbing?Math.sin(r.step*Math.PI)*1.8:0,size);
+    drawAlignedCostume(action,r.climbing?Math.sin(r.step*Math.PI)*1.8:0,size);
   }else if(flap&&useMovement&&crowshadeMotion.naturalWidth){
     drawCrowshadeFlap(r,emmy);
   }else if(useMovement){
-    art(...movement,0,running?gait.bob:0,low?47:flip?61:air?76:84);
+    drawAlignedCostume(movement,running?gait.bob:0,low?47:flip?61:air?76:84);
   }else if(running)kineticSprite(image,frames,index,84,r.step*15,gait.bob);
   else{
     const reward=skin>=8&&actionArt.naturalWidth&&!emmy;
@@ -101,13 +96,13 @@ function avatarPose(r){
       art(actionArt,actionFrames,(skin-8)*4+(frame===6?2:frame===7?3:1),0,0,84,bodyShift);
     }else art(image,frames,index,0,0,84,bodyShift);
   }
-  if(!action&&r.climbing&&(!fullEmmy||usedMask)){
+  if(!action&&r.climbing&&!fullEmmy){
     const grip=8;
     const reach=Math.sin(r.step*Math.PI)*10;
     line('#171221',10,[5,-48],[grip+11,-62],[grip,-77+reach]);
     line(color,6,[5,-48],[grip+11,-62],[grip,-77+reach]);
   }
-  if(!action&&!flip&&(attack||cast)&&(!fullEmmy||usedMask)){
+  if(!action&&!flip&&(attack||cast)&&!fullEmmy){
     const kicking=attack?.type==='kick', release=cast?.released||attack?.landed;
     const x=release?(kicking?42:36):16, y=low?(kicking?-14:-26):kicking?-21:-50;
     const armStart=[7,low?-31:kicking?-36:-56];
@@ -122,13 +117,14 @@ function avatarPose(r){
     art(propsArt,propFrames,8+attack.weaponIndex,18,10,attack.weaponIndex===3?28:18);
     ctx.restore();
   }
-  if(r.masked&&!usedMask){
+  if(r.masked&&!r.climbing){
     const shift=bodyShift+(running?2:0);
+    const y=flip?-52:low?-41:air?-63:-70;
     ctx.fillStyle='#231d30';
     ctx.beginPath();
-    ctx.moveTo(shift-7,-70);ctx.lineTo(shift+13,-70);ctx.lineTo(shift+11,-61);ctx.lineTo(shift-4,-61);
+    ctx.moveTo(shift-7,y);ctx.lineTo(shift+13,y);ctx.lineTo(shift+11,y+9);ctx.lineTo(shift-4,y+9);
     ctx.closePath();ctx.fill();
-    line('#5a5368',2,[shift-3,-68],[shift+11,-68]);
+    line('#5a5368',2,[shift-3,y+2],[shift+11,y+2]);
   }
   if(r.charge!==null){
     ctx.strokeStyle=decks[profile.deck].color;ctx.lineWidth=2;
