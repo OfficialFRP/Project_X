@@ -239,10 +239,3 @@ function speech(scene){
   box.hidden=false;
   run.speechUntil=run.time+5;
 }
-function sprintPose(r){
-  if(!r.sprint||Math.abs(r.vx)<100||r.grapple||r.climbing||r.crawling||r.jumps||r.attack||r.throwAnim||r.masked)return false;
-  ctx.save();ctx.translate(r.x,r.y);ctx.scale(r.face,1);ctx.rotate(.16);
-  art(motionArt,motionFrames,Math.floor(r.step*1.5)%4,0,0,84);
-  ctx.restore();
-  return true;
-}

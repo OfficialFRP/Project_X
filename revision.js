@@ -1,6 +1,7 @@
 const bossAttackArt=new Image(),enemyMotionArt=new Image(),classicMotionArt=new Image();
 const xCostumeMoves=new Image(),emmyCostumeMoves=new Image(),rewardCostumeMoves=new Image();
 const castArt=[new Image(),new Image(),new Image()];
+const monarchArt=new Image();
 const revisionLoads=()=>[
   ()=>preload(bossAttackArt,bossAttackAsset),
   ()=>preload(enemyMotionArt,enemyMotionAsset),
@@ -8,7 +9,8 @@ const revisionLoads=()=>[
   ()=>preload(xCostumeMoves,xCostumeAsset),
   ()=>preload(emmyCostumeMoves,emmyCostumeAsset),
   ()=>preload(rewardCostumeMoves,rewardCostumeAsset),
-  ()=>preload(castArt[0],castAAsset),()=>preload(castArt[1],castBAsset),()=>preload(castArt[2],castCAsset)
+  ()=>preload(castArt[0],castAAsset),()=>preload(castArt[1],castBAsset),()=>preload(castArt[2],castCAsset),
+  ()=>preload(monarchArt,monarchAsset)
 ];
 function shopSprite(i,name){
   return '<img class="shop-sprite" src="'+shopItemUrls[i]+'" alt="'+name+'" width="112" height="84">';
@@ -91,6 +93,8 @@ const animeCastNames=[
   ['Diver Harker','The Raven Acolyte','The Ash Guardian','Director Sable','Archivist Marr','Engineer Cairn','Prelate Vesper','Dr. Oren','The Drowned Voice','The Bellwing','The Red Sovereign']
 ];
 function fullAnimePortrait(name){
+  const monarch=['The Drowned Voice','The Bellwing','The Red Sovereign'].indexOf(name);
+  if(monarch>=0&&monarchArt.naturalWidth)return [monarchArt,monarchFrames,monarch];
   for(const [i,names] of animeCastNames.entries()){
     const index=names.indexOf(name);
     if(index>=0&&castArt[i].naturalWidth)return [castArt[i],[castAFrames,castBFrames,castCFrames][i],index];

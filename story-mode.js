@@ -295,7 +295,7 @@ function rosterMenu(){
     desc:e.desc||('Mini-boss serving '+chapters[i].boss.name+'.')
   }));
   panel.innerHTML='<h2>Characters</h2><button data-go="menu">Back to title</button><div class="roster-grid">'+[...people,...regular,...bossesInfo].map((p,i)=>
-    '<article><div class="character-portraits anime-primary"><button class="portrait-button" data-view-anime="'+i+'" aria-label="View '+p.name+' anime portrait"><canvas class="portrait" data-anime-portrait="'+i+'" width="144" height="138" aria-hidden="true"></canvas></button><button class="portrait-button anime-icon" data-view-roster="'+i+'" aria-label="View '+p.name+' game sprite">Game sprite</button></div><h3>'+p.name+'</h3><p>'+p.desc+'</p><small>Health '+(p.hp??'—')+' · '+p.damage+'</small><small>Susceptible to '+p.weak+'</small></article>').join('')+'</div>';
+    '<article><div class="character-portraits anime-primary"><button class="portrait-button" data-view-anime="'+i+'" aria-label="View '+p.name+' anime portrait"><canvas class="portrait" data-anime-portrait="'+i+'" width="220" height="268" aria-hidden="true"></canvas></button><button class="portrait-button anime-icon" data-view-roster="'+i+'" aria-label="View '+p.name+' game sprite">Game sprite</button></div><h3>'+p.name+'</h3><p>'+p.desc+'</p><small>Health '+(p.hp??'—')+' · '+p.damage+'</small><small>Susceptible to '+p.weak+'</small></article>').join('')+'</div>';
   panel.insertAdjacentHTML('beforeend','<h2>Skins</h2>'+skinList());
   paintSkinPreviews();
   rosterEntries=[...people,...regular,...bossesInfo];
