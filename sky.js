@@ -128,7 +128,7 @@ function skyColor(altitude){
 }
 
 function drawUpperSky(r){
-  if(!canReachSky()||r.camY>-440)return;
+  if(r.camY>-440)return;
   ctx.save();
   const backdrop=ctx.createLinearGradient(0,0,0,H);
   backdrop.addColorStop(0,skyColor(-r.camY));
