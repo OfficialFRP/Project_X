@@ -187,14 +187,24 @@ function collectStoryCore(){
 function enterStoryBoss(main,demon=false){
   const r=run,s=r.story,c=chapters[s.index],kind=demon?c.demonKind:main?c.boss:chapterMini(c);
   s.phase=main?'main':'mini';s.hazards.length=0;
+  r.countdown=START_COUNTDOWN;
+  if(kind.name==='The Red Sovereign'){
+    s.soloFinal=true;
+    s.supports=0;
+    r.enemies.length=0;
+    r.enemyShots.length=0;
+    r.platforms=r.platforms.filter(o=>o.kind!=='dumpster');
+  }
   r.loot=r.loot.filter(item=>item.type!=='core');
   const ahead=r.cam+W-97;
   const boss=makeEnemy(kind,clearStreetPosition(Math.max(r.x+184,ahead),r.cam+60,r.cam+W+135),true);
   Object.assign(boss,{boss:true,mainBoss:main,demon,maxHp:kind.hp,travel:0,attack:null,cool:.95,areaAt:r.time+4.1});
   s.boss=boss;
   if(!demon)boss.dialogueAt=r.time+5.6;
-  if(main){s.supportAt=r.time+1.65;s.supports=5;}
-  else if(s.index>=6){s.supportAt=r.time+2.9;s.supports=2;}
+  if(!s.soloFinal){
+    if(main){s.supportAt=r.time+1.65;s.supports=5;}
+    else if(s.index>=6){s.supportAt=r.time+2.9;s.supports=2;}
+  }
   const dialogue=demon?campaignScene(kind.name,'The gateway remembers your heartbeat, Project X.',Math.min(10,s.index+1)):
     s.index>=4?campaignScene(kind.name,main?c.arrival[0]:c.boss.name+' sent me for your fragments. You’ve read enough of our records.',Math.min(10,s.index+1)):
     main?extraScenes[s.index+2]:{speaker:kind.name,text:c.boss.name+' wants that data back. Tell me, X. Did you leave your old trade, or did it leave you?',panel:s.index,original:true};

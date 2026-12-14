@@ -1,6 +1,6 @@
-const SURVIVAL_LENGTH=12000, SURVIVAL_ROUNDS=12;
-const blastArt=new Image(), sovereignWings=new Image();
-const survivalLoads=()=>[()=>preload(blastArt,blastAsset),()=>preload(sovereignWings,wingsAsset)];
+const SURVIVAL_LENGTH=6000, SURVIVAL_ROUNDS=12;
+const blastArt=new Image();
+const survivalLoads=()=>[()=>preload(blastArt,blastAsset)];
 
 function chapterOpponents(chapter){
   const roster=[{kind:chapterMini(chapter),role:'Mini-boss',main:false,demon:false},
@@ -41,8 +41,8 @@ function startSurvival(){
   }
   pendingSurvival=false;
   play();
-  run.survival={wave:0,next:run.time+1.5,hazards:[]};
-  run.notice={text:'Survival · 1,000 m arena',t:2.6};
+  run.survival={wave:0,next:run.time,hazards:[]};
+  run.notice={text:'Survival · 500 m arena',t:2.6};
 }
 function survivalBounds(r){
   if(!r.survival)return;
@@ -52,12 +52,12 @@ function survivalBounds(r){
 function spawnSurvivalWave(r,number){
   const pool=chapters.flatMap(chapterOpponents), final=number===SURVIVAL_ROUNDS;
   const bossList=final?pool:pool.slice(Math.max(0,number-4)*2,Math.max(0,number-4)*2+Math.max(0,number-3));
-  const regulars=final?0:4+number*2;
+  const regulars=final?0:Math.max(8+number,4+number*2);
   const sectors=6;
   const width=SURVIVAL_LENGTH/sectors;
   function spawnX(i){
     const sector=(i+number-1)%sectors;
-    const x=135+sector*width+300+((Math.floor(i/sectors)*283+number*115)%(width-560));
+    const x=135+sector*width+230+((Math.floor(i/sectors)*283+number*115)%(width-460));
     return clearStreetPosition(x,x-120,x+120);
   }
   for(let i=0;i<regulars;i++){
@@ -136,23 +136,6 @@ function drawSovereignShock(enemy){
   }
   ctx.restore();
 }
-function drawWingedSovereign(enemy){
-  if(!enemy.skyFlight||!sovereignWings.naturalWidth)return false;
-  const phase=clock*(sovereignRage(enemy)?5.6:4.7);
-  const sequence=[0,1,2,1], index=Math.floor(phase)%4, mix=phase%1;
-  const height=enemy.kind.height+33, y=Math.sin(phase*Math.PI/2)*8;
-  ctx.save();
-  ctx.rotate(clamp((enemy.steerX||0)/2100,-.17,.17)*enemy.face);
-  if(enemy.airStrikeUntil>run.time)art(sovereignWings,wingFrames,3,0,y,height);
-  else{
-    ctx.globalAlpha*=1-mix;
-    art(sovereignWings,wingFrames,sequence[index],0,y,height);
-    ctx.globalAlpha=mix;
-    art(sovereignWings,wingFrames,sequence[(index+1)%4],0,y,height);
-  }
-  ctx.restore();
-  return true;
-}
 function drawBlast(effect){
   if(!blastArt.naturalWidth)return false;
   const progress=clamp(1-effect.t/.48,0,.99);
@@ -166,9 +149,10 @@ function drawBlast(effect){
 
 function survivalStatus(r){
   const s=r.survival;
-  if(s.lootUntil!==undefined)return 'Collect loot · '+Math.max(0,Math.ceil(s.lootUntil-r.time))+' s';
+  const meters=clamp(Math.floor((r.x-135)/12),0,SURVIVAL_LENGTH/12)+' / '+SURVIVAL_LENGTH/12+' m';
+  if(s.lootUntil!==undefined)return meters+' · Collect loot · '+Math.max(0,Math.ceil(s.lootUntil-r.time))+' s';
   const left=r.enemies.filter(e=>e.hp>0);
   const target=left.reduce((best,e)=>!best||Math.abs(e.x-r.x)<Math.abs(best.x-r.x)?e:best,null);
   const guide=target&&Math.abs(target.x-r.x)>440?' · '+(target.x<r.x?'←':'→')+' '+Math.round(Math.abs(target.x-r.x)/12)+' m':'';
-  return 'Wave '+Math.max(1,s.wave)+' / '+SURVIVAL_ROUNDS+' · '+left.length+' left'+guide;
+  return 'Wave '+Math.max(1,s.wave)+' / '+SURVIVAL_ROUNDS+' · '+left.length+' left'+guide+' · '+meters;
 }

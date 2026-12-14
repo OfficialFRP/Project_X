@@ -1,6 +1,6 @@
 const cardRadius=[100,110,125,135];
-const refinedCastArt=new Image(), rivalArt=new Image();
-const refinementLoads=()=>[()=>preload(refinedCastArt,refinedCastAsset),()=>preload(rivalArt,rivalAsset)];
+const rivalArt=new Image();
+const refinementLoads=()=>[()=>preload(rivalArt,rivalAsset)];
 function chargedCardImpact(shot,x,y,direct){
   const deck=shot.deck??profile.deck, radius=cardRadius[deck];
   const targets=activeEnemies().filter(e=>e.hp>0&&(e===direct||Math.hypot(e.x-x,clamp(y,e.y-bodyHeight(e),e.y)-y)<=radius));
@@ -89,11 +89,13 @@ function updateRangedSovereign(enemy,dt){
     enemy.approachHit=false;
   }
   const close=r.time<(enemy.approachUntil??0);
-  const space=close?105:rage?340:405;
+  if(close)enemy.airStrikeUntil=Math.max(enemy.airStrikeUntil??0,r.time+.08);
+  const space=close?72:rage?212:252;
   const gap=close?42:75;
-  const xGoal=clamp(r.x-enemy.face*space,45,r.survival?12105:Infinity);
+  const side=enemy.face===1&&r.x<r.cam+space+65?-1:enemy.face===-1&&r.x>r.cam+W-space-65?1:enemy.face;
+  const xGoal=clamp(r.x-side*space,Math.max(45,r.cam+64),Math.min(r.cam+W-64,r.survival?135+SURVIVAL_LENGTH:Infinity));
   const yGoal=r.y>=street-120?street:clamp(r.y-Math.sin(r.time*1.25)*32-gap,SPACE_CEILING,street);
-  const speed=enemy.skyFlight?560:rage?195:159;
+  const speed=close?(enemy.skyFlight?690:460):enemy.skyFlight?535:rage?260:225;
   const vel=clamp((xGoal-enemy.x)*2.2,-speed,speed);
   enemy.steerX=(enemy.steerX??0)+(vel-(enemy.steerX??0))*Math.min(1,dt*4.5);
   if(enemy.skyFlight){
@@ -118,12 +120,6 @@ function updateRangedSovereign(enemy,dt){
     fireEnemy(enemy,null,enemy.cast.kind===0?'sovereign-fire':'sovereign-javelin');
   }
   if(enemy.cast&&r.time-enemy.cast.at>.81)enemy.cast=null;
-}
-function drawSovereignCast(enemy){
-  if(!enemy.cast||!refinedCastArt.naturalWidth)return false;
-  const phase=Math.min(3,Math.floor((run.time-enemy.cast.at)/.205));
-  art(refinedCastArt,refinedCastFrames,4*enemy.cast.kind+phase,0,0,enemy.kind.height+(enemy.skyFlight?28:0));
-  return true;
 }
 function drawSovereignProjectile(b){
   if(b.weapon!=='sovereign-fire'&&b.weapon!=='sovereign-javelin')return false;

@@ -88,12 +88,13 @@ function drawPolishedRope(r){
 function drawSovereign(enemy){
   if(!isSovereign(enemy)||!sovereignArt.naturalWidth)return false;
   const attack=enemy.attack?.phase, rage=sovereignRage(enemy);
-  const frame=attack==='strike'?7:attack==='windup'?6:enemy.vy<0?4:enemy.vy>0?5:
+  const frame=enemy.cast?(enemy.cast.released?7:6):enemy.airStrikeUntil>run.time?7:attack==='strike'?7:attack==='windup'?6:enemy.skyFlight?Math.sin(clock*6)>0?4:5:enemy.vy<0?4:enemy.vy>0?5:
     enemy.moving?2+Math.floor(enemy.travel/24)%2:rage?1:0;
   const bob=enemy.moving&&enemy.vy===0?Math.sin(enemy.travel/7)*2:0;
   ctx.save();
   if(rage){ctx.shadowColor='#fa292d';ctx.shadowBlur=12+8*Math.sin(clock*8);}
-  if(!drawSovereignCast(enemy)&&!drawWingedSovereign(enemy))art(sovereignArt,sovereignFrames,frame,0,bob,enemy.kind.height);
+  if(enemy.skyFlight)drawSovereignWingShape(enemy);
+  art(sovereignArt,sovereignFrames,frame,0,bob,enemy.kind.height);
   ctx.restore();
   return true;
 }

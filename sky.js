@@ -21,7 +21,7 @@ function buildSkySection(r,section){
   if(r.skySections.has(section))return;
   r.skySections.add(section);
   const left=section*760;
-  const moonX=r.story?435:135+Math.max(0,Math.ceil((left-135)/MOON_INTERVAL))*MOON_INTERVAL;
+  const moonX=r.story?435:r.survival?135+SURVIVAL_LENGTH/2:135+Math.max(0,Math.ceil((left-135)/MOON_INTERVAL))*MOON_INTERVAL;
   if(moonX>=left&&moonX<left+760)
     addSkyPlatform(r,section,'moon-'+moonX,'moon',moonX,MOON_ALTITUDE,164,2);
 
