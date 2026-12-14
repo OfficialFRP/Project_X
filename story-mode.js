@@ -70,12 +70,13 @@ function storyMap(){
   panel.innerHTML='<div class="map-header"><h2>Story Mode</h2>'+avatarPicker()+'</div><div class="map-sites" style="--city-map:url('+cityMapAsset+')"><svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="'+route+'" /></svg>'+chapters.map((chapter,i)=>{
     const [x,y]=cityLandmarks[i];
     const cleared=profile.storyCleared.includes(i), unlocked=storyUnlocked(i);
-    return '<button style="--map-x:'+x+'%;--map-y:'+y+'%;--map-color:'+chapter.color+'" data-chapter="'+i+'" '+(unlocked?'':'disabled')+' title="'+chapter.district+(cleared?' · Cleared':unlocked?'':' · Locked')+'"><span class="landmark-pin">'+(i+1)+'</span><b>'+chapter.title+'</b><span class="map-status">'+(cleared?'Cleared':unlocked?chapter.district:'Locked')+'</span></button>';
+    return '<button style="--map-x:'+x+'%;--map-y:'+y+'%;--map-color:'+chapter.color+'" data-chapter="'+i+'" '+(unlocked?'':'aria-disabled="true"')+' aria-describedby="boss-preview-'+i+'"><span class="landmark-pin">'+(i+1)+'</span><b>'+chapter.title+'</b><span class="map-status">'+(cleared?'Cleared':unlocked?chapter.district:'Locked')+'</span></button>'+bossPreview(chapter,i);
   }).join('')+'</div><button data-go="menu">Back to title</button>';
 }
 function storyPanel(kind){
   const s=run.story,c=chapters[s.index], panel=$('panel');
   mode='story-dialogue';page=kind;keys.clear();
+  releaseFireHold(run,true);
   run.crowHold=null;run.crowGuard=false;
   $('hud').hidden=true;$('touch').hidden=true;$('bossHud').hidden=true;
   panel.hidden=false;panel.className='story-panel';

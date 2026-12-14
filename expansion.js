@@ -1,5 +1,5 @@
 const laterChapters=[
- {title:'Last Train',district:'Abandoned rail terminal',color:'#a89ac6',activity:'Covert transit and disappearances',enemy:'Switchyard Runner',mini:'Conductor Vale',boss:'Director Sable',
+ {title:'Last Train',district:'Abandoned rail terminal',color:'#a89ac6',activity:'Covert transit and disappearances',enemy:'Switchyard Runner',mini:'Conductor Vash',boss:'Director Graves',
  intro:'The building burns behind X and Emmy. She has a copy of the syndicate’s records, including a cancelled train that ran every night for years.',
  scenes:[['Emmy','The people they moved are still listed as passengers. We can find where the train went.'],['X','I used to cut across those tracks. There’s a bricked-up platform under the terminal.']],
  arrival:['My orders were to move people without questions. The signatures you’re looking for are in the city archive.'],

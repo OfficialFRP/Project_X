@@ -77,6 +77,7 @@ function comicFrame(scene){
     return [comicAPanels,scene.prologue??0];
   }
   const c=chapters[chapter],speaker=scene.speaker.split(',')[0];
+  if(chapter===2&&speaker==='Seraph')return [seraphPanels,0];
   if(speaker===chapterMini(c).name){
     if(chapter===0)return [abductionPanels,2];
     if(chapter===2)return [correctedPanels,0];
@@ -95,8 +96,8 @@ function comicFrame(scene){
 }
 const animeCastNames=[
   ['X','Emmy','Kuro','Recruited crow','Gangster','Armed bully','Pickpocket','Alley lookout','Feral pit bull','Knife Stalker','Crossbow Watcher','Lab Courier','Harbor Sentry','Veil Fixer','Ledger Drone'],
-  ['Rime','Kiln','Relay','Bastion','Vex','Calder','Seraph','Null','Switchyard Runner','Ledger Bailiff','Pump Sentinel','Choir Herald','Redline Enforcer','Conductor Vale','Warden Knox'],
-  ['Diver Harker','The Raven Acolyte','The Ash Guardian','Director Sable','Archivist Marr','Engineer Cairn','Prelate Vesper','Dr. Oren','The Drowned Voice','The Bellwing','The Red Sovereign']
+  ['Rime','Kiln','Relay','Bastion','Vex','Calder','Seraph','Null','Switchyard Runner','Ledger Bailiff','Pump Sentinel','Choir Herald','Redline Enforcer','Conductor Vash','Warden Knox'],
+  ['Diver Harker','The Raven Acolyte','The Ash Guardian','Director Graves','Archivist Marr','Engineer Cairn','Prelate Vesper','Dr. Oren','The Drowned Voice','The Bellwing','The Red Sovereign']
 ];
 function fullAnimePortrait(name){
   if(name==='Relay'&&relayPortraitArt.naturalWidth)return [relayPortraitArt,relayPortraitFrames,0];
@@ -169,6 +170,7 @@ function useOrb(id=profile.orbChoice){
   profile.orbChoice=id;
   run.orbKind=id;
   run.orbUntil=run.time+orb.seconds;
+  trackAchievement('orb');
   if(id==='green')healPlayer(MAX_HEALTH+MAX_RESERVE);
   run.notice={text:orb.name+' · '+orb.seconds+' seconds',t:2};
   burst(run.x,run.y-44,orb.color,18);
