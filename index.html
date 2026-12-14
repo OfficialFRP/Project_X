@@ -59,6 +59,14 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 #panel.credits .credit-card img{width:min(96vw,100%);height:100%;max-width:none;max-height:none;object-fit:contain}
 #panel.feather-credit .credit-card img{transform:scale(1.17)}
 #panel.credits .credit-card h2{margin:0;z-index:1;font-size:clamp(13px,2.2vw,28px)}
+#panel.title-screen{padding:0;align-content:stretch;justify-items:stretch;overflow:hidden;background:#0c0a1a;animation:title-in .55s ease-out both}
+.title-screen .title-key-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.title-screen::after{position:absolute;inset:0;content:"";background:linear-gradient(180deg,#0a061ab8,transparent 29%,transparent 77%,#0a061ac9);pointer-events:none}
+.title-screen .project-title{position:absolute;z-index:1;top:6%;left:5%;margin:0;font-size:clamp(34px,6.5vw,90px)}
+.title-screen .title-start{position:absolute;z-index:1;bottom:6%;left:27%;border-radius:.5em;background:#130d28e8;border-color:#d7bdfa;padding:.58em 1.05em;font-size:clamp(13px,1.55vw,20px)}
+.title-screen .title-start:hover,.title-screen .title-start:focus-visible{background:#6e27b7}
+@keyframes title-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#panel.title-screen{animation:none}}
 #panel.credits .skip-anywhere{align-self:center;justify-self:center;margin:.24em 0}
 #panel.story-panel .comic-stage{animation:chapter-art-in .4s ease-out both}
 #panel.story-panel .story-copy{animation:chapter-copy-in .38s .045s ease-out both}
@@ -270,6 +278,8 @@ const bossMotionArt=new Image(), roofEnemyArt=new Image(), flockArt=new Image(),
 const weaponArt=new Image(), maskedWeaponArt=new Image(), profileArt=new Image(), architectureArt=new Image();
 const alleyArt=new Image(), traversalArt=new Image(), bossesArt=new Image(), propDetailArt=new Image();
 const creditImages=[new Image(),new Image()];
+const titleArt=new Image();
+const titleArtPath="opening-title.webp";
 const creditMusic=typeof Audio==='function'?new Audio():null;
 function preload(image,url){return new Promise(resolve=>{image.onload=resolve;image.onerror=resolve;image.src=url;});}
 let audioBus, noiseBuffer, musicClock=0, musicBeat=0, audioScene='';
@@ -370,6 +380,10 @@ function show(view){
     run=null;
     mode='menu';
     panel.innerHTML='<h1 class="project-title">Project<span>_X</span></h1><nav><button data-go="play" class="primary">Free Run</button><button data-go="story">Story Mode</button><button data-go="shop">Shop</button><button data-go="saves">Save Files</button><button data-go="unlocks">Achievements & Skins</button><button data-go="characters">Characters</button><button data-go="board">Story Board</button><button data-go="credits">Credits</button><button data-go="sound">Sound '+(profile.sound?'On':'Off')+'</button></nav><p>'+controls+'</p><p>Best '+profile.best+' m · Wallet $'+profile.cash+' · '+(slots[slot]?'Save '+(slot+1):'No save selected')+'</p>';
+  } else if(view==='title'){
+    mode='title';
+    panel.className='title-screen';
+    panel.innerHTML='<img class="title-key-art" src="'+titleArtPath+'" alt="X faces a city full of enemies as Emmy reaches for him. The Red Sovereign looms above the skyline."><h1 class="project-title">Project<span>_X</span></h1><button class="title-start" data-go="menu">Start</button>';
   } else if(view==='credits'){
     credit();
   } else if(view==='saves'){
@@ -404,7 +418,7 @@ function show(view){
 function closeCredits(){
   clearTimeout(creditTimer);
   creditMusic?.pause();
-  show('menu');
+  show('title');
 }
 function credit(index=0){
   clearTimeout(creditTimer);
@@ -2184,6 +2198,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 const assetLoads=[
+  () => preload(titleArt,titleArtPath),
   () => preload(skyTerrain,skyTerrainAsset), () => preload(moonFlagArt,moonFlagAsset),
   () => preload(backdrop,alleyAsset), () => preload(sprites,spriteAsset),
   () => preload(combatArt,combatAsset), () => preload(propsArt,propsAsset), () => preload(structureArt,structureAsset),
