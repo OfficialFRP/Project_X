@@ -146,7 +146,7 @@ function updatePatrol(enemy,dt){
   const r=run, dx=r.x-enemy.x, dy=Math.abs(r.y-enemy.y);
   const sight=(enemy.gun?650:360)*(activeOrb(r)==='green'?1.24:1);
   const height=enemy.home?118:105;
-  if(Math.abs(dx)<sight&&dy<height)enemy.alert=1.35;
+  if(r.survival||Math.abs(dx)<sight&&dy<height)enemy.alert=1.35;
   else enemy.alert=Math.max(0,enemy.alert-dt);
   const targeting=enemy.alert>0;
   let direction=0, speed=0;

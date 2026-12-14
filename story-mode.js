@@ -119,6 +119,7 @@ function storyPanel(kind){
     const pages=boardPages();numbered=pages.at(kind==='thanks'?-1:-2);
   }
   if(numbered)panel.insertAdjacentHTML('beforeend',storySlideNumber(numbered));
+  if(kind==='chapter-title'&&canReplayBoss(s.index))panel.querySelector('.story-copy')?.insertAdjacentHTML('beforeend','<button data-go="boss-picker">Boss Select</button>');
   if(kind==='prologue'||kind==='chapter-title'||kind==='comic'&&s.dialogue>0||
     kind==='reunion'&&s.dialogue>0||kind==='ending'||kind==='thanks'){
     panel.querySelector('.story-copy')?.insertAdjacentHTML('beforeend','<button data-go="story-back">Back</button>');
@@ -138,7 +139,7 @@ function beginStory(index){
   play();
   if(carry)Object.assign(run,carry);
   run.story={index,section:1,phase:'search-mini',kills:0,cores:0,dialogue:0,hazards:[],supportAt:0,supports:0,boss:null};
-  storyPanel(index===0?'prologue':'chapter-title');
+  storyPanel(index===0&&!canReplayBoss(index)?'prologue':'chapter-title');
 }
 function previousStoryPanel(){
   const s=run.story;
@@ -260,28 +261,38 @@ function updateStory(){
   if(s.phase.startsWith('search')&&s.cores>=4)enterStoryBoss(s.phase==='search-main');
 }
 function mainBossHazard(enemy,dt){
-  const r=run,s=r.story;
+  const r=run,hazards=runHazards(r);
+  if(!hazards)return;
   if(r.time>=enemy.areaAt){
-    enemy.areaAt=r.time+(sovereignRage(enemy)?2.65:4.6);
+    enemy.areaAt=r.time+(isSovereign(enemy)?sovereignRage(enemy)?1.65:2.35:4.6);
     const style=enemy.kind.mainSprite%4;
     const pattern=style===0?[[0,115,.72,.65]]:style===1?[[-104,78,.78,.38],[104,78,.97,.38]]:
       style===2?[[0,93,.57,.32],[-130,61,.88,.32]]:[[-146,67,.78,.40],[0,67,.98,.40],[146,67,1.18,.40]];
     if(sovereignRage(enemy))pattern.push([-200,80,.74,.6],[200,80,.82,.6]);
     for(const [offset,width,left,hot] of pattern){
-      s.hazards.push({x:clamp(r.x+offset,r.cam+30,r.cam+W-30),y:clamp(r.y,-125,street),width,left,hot,hit:false,owner:enemy});
+      hazards.push({x:clamp(r.x+offset,r.cam+30,r.cam+W-30),y:clamp(r.y,isSovereign(enemy)?SPACE_CEILING:-125,street),width,left:isSovereign(enemy)?left*.56:left,hot,hit:false,owner:enemy});
     }
   }
-  for(const hazard of s.hazards){
-    if(hazard.left>0){hazard.left-=dt;continue;}
+}
+function advanceBossHazards(dt){
+  const r=run, hazards=runHazards(r);
+  if(!hazards)return;
+  for(const hazard of hazards){
+    if(hazard.owner.hp<=0){hazard.hot=0;continue;}
+    if(hazard.left>0){
+      hazard.left-=dt;
+      if(hazard.left<=0)r.fx.push({x:hazard.x,y:hazard.y,t:.48,blast:isSovereign(hazard.owner)?3:hazard.owner.kind.weakness,size:hazard.width*1.2});
+      continue;
+    }
     hazard.hot-=dt;
     if(!hazard.hit&&Math.abs(r.x-hazard.x)<hazard.width&&Math.abs(r.y-hazard.y)<65){
-      hazard.hit=true;damageX(enemy.kind.area);
+      hazard.hit=true;damageX(hazard.owner.kind.area);
     }
   }
-  s.hazards=s.hazards.filter(hazard=>hazard.hot>0);
+  for(let i=hazards.length-1;i>=0;i--)if(hazards[i].hot<=0)hazards.splice(i,1);
 }
 function drawStoryHazards(){
-  for(const h of run.story?.hazards||[]){
+  for(const h of runHazards(run)||[]){
     if(polishedHazard(h))continue;
     const color=h.owner.kind.color, active=h.left<=0;
     ctx.fillStyle=active?color+'64':color+'24';ctx.strokeStyle=color;ctx.lineWidth=3;

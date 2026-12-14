@@ -37,7 +37,8 @@ function drawBossStrike(enemy){
   const effect=bossEffectIndex(enemy);
   if(effect<0)return;
   const phase=clamp((enemy.strikeGlow-run.time)/.22,0,1);
-  if(phase<=0)return;
+  if(!(phase>0))return;
+  if(drawBlast({x:enemy.kind.reach*.72,y:-17,t:.12+phase*.22,blast:enemy.kind.weakness,size:enemy.kind.height*.68}))return;
   ctx.save();
   ctx.globalAlpha=Math.min(1,phase*2.1);
   const scale=1.15-phase*.28;

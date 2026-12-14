@@ -101,6 +101,7 @@ function paintSkinPreviews(){
 let rosterEntries=[];
 function rosterSprite(index){return namedSprite(rosterEntries[index]?.name);}
 function namedSprite(name){
+  if(name==='The Red Sovereign')return [sovereignArt,sovereignFrames,0];
   const later=laterChapters.findIndex(c=>[c.enemy.name,c.mini,c.boss.name,c.demon].includes(name));
   if(later>=0){
     const c=laterChapters[later];

@@ -11,7 +11,7 @@ function tuneFinalChapter(){
   const kind=chapters[8].demonKind;
   kind.hp*=2;
   kind.height=246;
-  kind.reach=126;
+  kind.reach=156;
   kind.desc='An obsidian demon wreathed in crimson fire. Its second health bar unleashes faster attacks.';
   chapters[6].dialogue=[
     ['Emmy','These carvings show sacrifices and summonings. The syndicate built its pumps right over the ritual chamber.'],
@@ -93,8 +93,7 @@ function drawSovereign(enemy){
   const bob=enemy.moving&&enemy.vy===0?Math.sin(enemy.travel/7)*2:0;
   ctx.save();
   if(rage){ctx.shadowColor='#fa292d';ctx.shadowBlur=12+8*Math.sin(clock*8);}
-  art(sovereignArt,sovereignFrames,frame,0,bob,enemy.kind.height);
-  drawBossStrike(enemy);
+  if(!drawWingedSovereign(enemy))art(sovereignArt,sovereignFrames,frame,0,bob,enemy.kind.height);
   ctx.restore();
   return true;
 }
@@ -120,7 +119,7 @@ function polishedHazard(h){
   for(const radius of [1,.78+.13*Math.sin(clock*8)]){
     ctx.beginPath();ctx.ellipse(h.x,h.y-3,h.width*radius,20*radius,0,0,Math.PI*2);ctx.stroke();
   }
-  if(active){
+  if(active&&!blastArt.naturalWidth){
     ctx.globalAlpha=clamp(phase+.22,0,1);
     art(polishEffects,polishEffectFrames,pattern,h.x,h.y+6,h.width*(1.12+.18*Math.sin(clock*28)));
   }
