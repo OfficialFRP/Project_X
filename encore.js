@@ -29,9 +29,9 @@ function achievementCards(){
 function bossPreview(chapter,index){
   const bosses=[['Mini-boss',chapterMini(chapter)],['Main boss',chapter.boss]];
   if(chapter.demonKind)bosses.push(['Summoned boss',chapter.demonKind]);
-  return '<div class="map-boss-popup" id="boss-preview-'+index+'" role="tooltip" data-side="'+(cityLandmarks[index][0]>50?'left':'right')+'">'+bosses.map(([role,boss])=>{
+  return '<div class="map-boss-popup" id="boss-preview-'+index+'" role="tooltip" style="--boss-tip-color:'+chapter.color+'" data-side="'+(cityLandmarks[index][0]>50?'left':'right')+'">'+bosses.map(([role,boss])=>{
     const damage=[boss.hit+' melee',(boss.ranged??21)+' ranged',boss.area?boss.area+' area':''].filter(Boolean);
-    return '<div><strong>'+boss.name+'</strong><small>'+role+' · '+boss.hp+' HP</small><small>Damage '+damage.join(' / ')+'</small><small>Weak to '+decks[boss.weakness].power+'</small></div>';
+    return '<div class="boss-preview-row"><canvas width="48" height="48" data-boss-head="'+boss.name+'" aria-hidden="true"></canvas><span class="boss-preview-stats"><strong>'+boss.name+'</strong><small>'+role+' · '+boss.hp+' HP</small><small>Damage '+damage.join(' / ')+'</small><small>Weak to '+decks[boss.weakness].power+'</small></span></div>';
   }).join('')+'</div>';
 }
 

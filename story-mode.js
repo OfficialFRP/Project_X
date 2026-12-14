@@ -72,6 +72,7 @@ function storyMap(){
     const cleared=profile.storyCleared.includes(i), unlocked=storyUnlocked(i);
     return '<button style="--map-x:'+x+'%;--map-y:'+y+'%;--map-color:'+chapter.color+'" data-chapter="'+i+'" '+(unlocked?'':'aria-disabled="true"')+' aria-describedby="boss-preview-'+i+'"><span class="landmark-pin">'+(i+1)+'</span><b>'+chapter.title+'</b><span class="map-status">'+(cleared?'Cleared':unlocked?chapter.district:'Locked')+'</span></button>'+bossPreview(chapter,i);
   }).join('')+'</div><button data-go="menu">Back to title</button>';
+  for(const canvas of panel.querySelectorAll('[data-boss-head]'))renderBossHead(canvas,canvas.dataset.bossHead);
 }
 function storyPanel(kind){
   const s=run.story,c=chapters[s.index], panel=$('panel');
@@ -261,10 +262,11 @@ function updateStory(){
 function mainBossHazard(enemy,dt){
   const r=run,s=r.story;
   if(r.time>=enemy.areaAt){
-    enemy.areaAt=r.time+4.6;
+    enemy.areaAt=r.time+(sovereignRage(enemy)?2.65:4.6);
     const style=enemy.kind.mainSprite%4;
     const pattern=style===0?[[0,115,.72,.65]]:style===1?[[-104,78,.78,.38],[104,78,.97,.38]]:
       style===2?[[0,93,.57,.32],[-130,61,.88,.32]]:[[-146,67,.78,.40],[0,67,.98,.40],[146,67,1.18,.40]];
+    if(sovereignRage(enemy))pattern.push([-200,80,.74,.6],[200,80,.82,.6]);
     for(const [offset,width,left,hot] of pattern){
       s.hazards.push({x:clamp(r.x+offset,r.cam+30,r.cam+W-30),y:clamp(r.y,-125,street),width,left,hot,hit:false,owner:enemy});
     }
@@ -280,6 +282,7 @@ function mainBossHazard(enemy,dt){
 }
 function drawStoryHazards(){
   for(const h of run.story?.hazards||[]){
+    if(polishedHazard(h))continue;
     const color=h.owner.kind.color, active=h.left<=0;
     ctx.fillStyle=active?color+'64':color+'24';ctx.strokeStyle=color;ctx.lineWidth=3;
     ctx.beginPath();ctx.ellipse(h.x,h.y-2,h.width,25,0,0,Math.PI*2);ctx.fill();ctx.stroke();

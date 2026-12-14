@@ -68,6 +68,8 @@ function storySide(scene){
   return '<p class="story-side">'+(demon?'Hostile entity':'Syndicate antagonist')+' · '+reason+'</p>';
 }
 function comicFrame(scene){
+  const revised=revisedComicFrame(scene);
+  if(revised)return revised;
   const chapter=scene.chapter;
   if(chapter===undefined){
     if(scene.frame==='abduction'||scene.frame==='break-in')return [abductionPanels,scene.frame==='abduction'?0:1];
@@ -100,6 +102,7 @@ const animeCastNames=[
   ['Diver Harker','The Raven Acolyte','The Ash Guardian','Director Graves','Archivist Marr','Engineer Cairn','Prelate Vesper','Dr. Oren','The Drowned Voice','The Bellwing','The Red Sovereign']
 ];
 function fullAnimePortrait(name){
+  if(name==='The Red Sovereign'&&sovereignArt.naturalWidth)return [sovereignArt,sovereignFrames,1];
   if(name==='Relay'&&relayPortraitArt.naturalWidth)return [relayPortraitArt,relayPortraitFrames,0];
   const monarch=['The Drowned Voice','The Bellwing','The Red Sovereign'].indexOf(name);
   if(monarch>=0&&monarchArt.naturalWidth)return [monarchArt,monarchFrames,monarch];

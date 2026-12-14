@@ -78,11 +78,15 @@ function avatarPose(r){
   if(frame===0)ctx.scale(1,1+Math.sin(clock*4)*.015);
 
   const bodyShift=attack?.landed?8:0;
+  const refined=running?rewardMotionFrame(skin,emmy,gait.frame%2):null;
   const jumpPose=air&&!flip&&!attack&&!cast&&!r.climbing&&armsOutJump(skin,emmy);
   if(flap&&useMovement&&crowshadeMotion.naturalWidth){
     drawCrowshadeFlap(r,emmy);
   }else if(jumpPose?.[0]?.naturalWidth){
     art(...jumpPose,0,0,76);
+  }else if(refined?.[0].naturalWidth){
+    const [image,frames,,frame]=refined;
+    art(image,frames,frame,0,gait.bob,84);
   }else if(fullEmmy){
     const movementHeight=frame===11?61:frame===5?55:frame===4?76:84;
     art(emmyMoves,emmyMoveFrames,frame,0,running?gait.bob:0,movementHeight,bodyShift);
