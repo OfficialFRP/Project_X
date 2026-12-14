@@ -264,13 +264,13 @@ function mainBossHazard(enemy,dt){
   const r=run,hazards=runHazards(r);
   if(!hazards)return;
   if(r.time>=enemy.areaAt){
-    enemy.areaAt=r.time+(isSovereign(enemy)?sovereignRage(enemy)?1.65:2.35:4.6);
+    enemy.areaAt=r.time+(isSovereign(enemy)?sovereignRage(enemy)?3.4:4.35:4.6);
     const style=enemy.kind.mainSprite%4;
     const pattern=style===0?[[0,115,.72,.65]]:style===1?[[-104,78,.78,.38],[104,78,.97,.38]]:
       style===2?[[0,93,.57,.32],[-130,61,.88,.32]]:[[-146,67,.78,.40],[0,67,.98,.40],[146,67,1.18,.40]];
     if(sovereignRage(enemy))pattern.push([-200,80,.74,.6],[200,80,.82,.6]);
     for(const [offset,width,left,hot] of pattern){
-      hazards.push({x:clamp(r.x+offset,r.cam+30,r.cam+W-30),y:clamp(r.y,isSovereign(enemy)?SPACE_CEILING:-125,street),width,left:isSovereign(enemy)?left*.56:left,hot,hit:false,owner:enemy});
+      hazards.push({x:clamp(r.x+offset,r.cam+30,r.cam+W-30),y:clamp(r.y,isSovereign(enemy)?SPACE_CEILING:-125,street),width,left:isSovereign(enemy)?left*.77:left,hot,hit:false,owner:enemy});
     }
   }
 }
@@ -278,7 +278,7 @@ function advanceBossHazards(dt){
   const r=run, hazards=runHazards(r);
   if(!hazards)return;
   for(const hazard of hazards){
-    if(hazard.owner.hp<=0){hazard.hot=0;continue;}
+    if(hazard.owner.hp<=0||hazard.owner.shellshock>0){hazard.hot=0;continue;}
     if(hazard.left>0){
       hazard.left-=dt;
       if(hazard.left<=0)r.fx.push({x:hazard.x,y:hazard.y,t:.48,blast:isSovereign(hazard.owner)?3:hazard.owner.kind.weakness,size:hazard.width*1.2});
@@ -286,7 +286,7 @@ function advanceBossHazards(dt){
     }
     hazard.hot-=dt;
     if(!hazard.hit&&Math.abs(r.x-hazard.x)<hazard.width&&Math.abs(r.y-hazard.y)<65){
-      hazard.hit=true;damageX(hazard.owner.kind.area);
+      hazard.hit=true;damageX(isSovereign(hazard.owner)?sameSovereignDamage(hazard.owner):hazard.owner.kind.area);
     }
   }
   for(let i=hazards.length-1;i>=0;i--)if(hazards[i].hot<=0)hazards.splice(i,1);

@@ -65,7 +65,7 @@ function fireLaunch(r,bird,target,rain,slot=0){
   bird.dive=null;
   bird.fireReadyAt=r.time+CROW_COOLDOWN;
   bird.fire={phase:'flight',target,rain,slot,age:0,trail:bird.fire?.trail||[],
-    x:target?.x??clamp(bird.x,r.cam+20,r.cam+W-20),y:target?target.y-bodyHeight(target)*.42:street};
+    pierce:rain&&slot%2===1,x:target?.x??clamp(bird.x,r.cam+20,r.cam+W-20),y:target?target.y-bodyHeight(target)*.42:street};
 }
 function releaseFireHold(r,cancelled=false){
   if(!r?.fireHold)return;
@@ -135,7 +135,7 @@ function updateFireBird(r,bird,dt){
       bird.x+=dx/(dist||1)*travel/steps;
       bird.y+=dy/(dist||1)*travel/steps;
       const hit=activeEnemies().find(e=>e.hp>0&&Math.abs(e.x-bird.x)<(e.boss?33:21)&&bird.y>=e.y-bodyHeight(e)&&bird.y<=e.y);
-      const terrain=d.rain&&(bird.y>=street||r.platforms.some(o=>!(o.hp<=0)&&bird.x>=o.x&&bird.x<=o.x+o.w&&
+      const terrain=d.rain&&(bird.y>=street||!d.pierce&&r.platforms.some(o=>!(o.hp<=0)&&bird.x>=o.x&&bird.x<=o.x+o.w&&
         (isSolid(o)?bird.y>=o.y&&bird.y<=(o.baseY??street):oldY<=o.y&&bird.y>=o.y)));
       if(hit||terrain){explodeFireBird(r,bird,hit);return;}
     }

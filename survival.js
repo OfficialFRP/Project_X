@@ -21,18 +21,20 @@ function openBossPicker(){
     renderBossHead(button.querySelector('canvas'),chapterOpponents(chapters[index])[i].kind.name);
   dialog.showModal();
 }
-function replayChapterBoss(choice){
+function replayChapterBoss(choice,count=10){
   const r=run, index=r?.story?.index;
   if(page!=='chapter-title'||!canReplayBoss(index))return false;
   const pick=chapterOpponents(chapters[index])[choice];
   if(!pick)return false;
-  r.flock=[r.flock[0],...Array.from({length:9},(_,i)=>makeCrow(false,r.x-35-(i%3)*16,r.y-78-Math.floor(i/3)*19))];
+  const birds=Number.isFinite(count)?clamp(Math.round(count),1,100):10;
+  r.flock=[r.flock[0],...Array.from({length:birds-1},(_,i)=>makeCrow(false,r.x-35-(i%3)*16,r.y-78-Math.floor(i/3)*19))];
   r.story.section=3;
   enterStoryBoss(pick.main,pick.demon);
   resume();
   return true;
 }
 function startSurvival(){
+  if(slots[slot]&&!survivalAvailable()){show('survival-locked');return false;}
   if(!slots[slot]){
     pendingSurvival=true;
     show('saves');return;
@@ -51,16 +53,20 @@ function spawnSurvivalWave(r,number){
   const pool=chapters.flatMap(chapterOpponents), final=number===SURVIVAL_ROUNDS;
   const bossList=final?pool:pool.slice(Math.max(0,number-4)*2,Math.max(0,number-4)*2+Math.max(0,number-3));
   const regulars=final?0:4+number*2;
+  const sectors=6;
+  const width=SURVIVAL_LENGTH/sectors;
   function spawnX(i){
-    const direction=i%2===0?1:-1;
-    const offset=235+(i%9)*44;
-    const x=clamp(r.x+direction*offset,165,105+SURVIVAL_LENGTH);
-    const min=Math.max(135,x-32),max=Math.min(135+SURVIVAL_LENGTH,x+32);
-    return clearStreetPosition(x,min,max);
+    const sector=(i+number-1)%sectors;
+    const x=135+sector*width+300+((Math.floor(i/sectors)*283+number*115)%(width-560));
+    return clearStreetPosition(x,x-120,x+120);
   }
   for(let i=0;i<regulars;i++){
     const base=i%3===0?foes[i%foes.length]:chapters[(i+number)%chapters.length].enemy;
-    const fighter=makeEnemy(base,spawnX(i),Boolean(base.gun));
+    const x=spawnX(i);
+    const section=Math.floor(x/760);
+    if(!r.loadedSections.has(section)){build(section);r.loadedSections.add(section);}
+    const roof=i%3===1?r.platforms.find(o=>o.kind==='roof'&&o.tier===3&&Math.floor(o.x/760)===section):null;
+    const fighter=makeEnemy(base,roof?roof.x+roof.w*.57:x,Boolean(base.gun),roof);
     fighter.hp=fighter.maxHp=Math.round(base.hp*(1+number*.065));
     fighter.alert=Infinity;
     r.enemies.push(fighter);
@@ -77,7 +83,14 @@ function spawnSurvivalWave(r,number){
 function updateSurvival(r){
   const s=r.survival;
   if(r.enemies.some(e=>e.hp>0))return;
-  if(s.wave===SURVIVAL_ROUNDS){finish('Survival complete');return;}
+  if(s.wave===SURVIVAL_ROUNDS){
+    if(s.completedAt===undefined){
+      s.completedAt=r.time;s.lootUntil=r.time+7;
+      r.enemyShots.length=0;s.hazards.length=0;
+      recordRun(r,'Survival complete');
+    }else if(r.time>=s.lootUntil)finish('Survival complete');
+    return;
+  }
   if(s.next===null){
     s.next=r.time+3;
     spawnLoot(r.x+34,r.y,'health');spawnLoot(r.x-32,r.y,'cards');
@@ -88,35 +101,12 @@ function updateSurvival(r){
 }
 function runHazards(r){return r.story?.hazards||r.survival?.hazards;}
 
-function runSovereignFlight(enemy,dt){
-  const r=run;
-  if(!isSovereign(enemy))return false;
-  const rage=sovereignRage(enemy), dx=r.x-enemy.x;
-  const airborne=r.y<street-112||enemy.y<street-6;
-  enemy.skyFlight=airborne;
-  if(!airborne)return false;
-  const xGoal=r.x-(Math.sign(dx)||enemy.face)*119;
-  const yGoal=clamp(r.y+(r.y>=street-112?0:-45),SPACE_CEILING,street);
-  const xChange=clamp(xGoal-enemy.x,-dt*(rage?880:710),dt*(rage?880:710));
-  const yChange=clamp(yGoal-enemy.y,-dt*(rage?1050:830),dt*(rage?1050:830));
-  enemy.face=Math.sign(dx)||enemy.face;
-  enemy.x+=xChange;enemy.y+=yChange;enemy.travel+=Math.abs(xChange);
-  enemy.vy=0;
-  if(r.y>=street-112&&enemy.y>street-105)enemy.y=Math.min(street,enemy.y+dt*420);
-  if(Math.hypot(dx,enemy.y-r.y)<192&&r.time>=(enemy.airClawAt??0)){
-    enemy.airClawAt=r.time+(rage?.65:1.05);
-    enemy.airStrikeUntil=r.time+.28;
-    damageX(enemy.kind.hit,enemy.x);
-    run.fx.push({x:r.x,y:r.y-39,t:.48,blast:3,size:104,centered:true});
-  }
-  return true;
-}
 function updateSovereignShock(enemy,dt){
   if(!isSovereign(enemy))return;
   const r=run;
   if(!enemy.shock&&r.time>=(enemy.shockAt??(enemy.shockAt=r.time+4))){
     enemy.shock={x:enemy.x,y:enemy.y-92,time:0,hit:false};
-    enemy.shockAt=r.time+(sovereignRage(enemy)?4.3:5.8);
+    enemy.shockAt=r.time+(sovereignRage(enemy)?6.4:8.6);
     r.notice={text:'Sovereign shockwave · Hold Z to block',t:1.45};
     sound('charged');
   }
@@ -129,7 +119,7 @@ function updateSovereignShock(enemy,dt){
   const distance=Math.hypot(r.x-wave.x,r.y-47-wave.y);
   if(!wave.hit&&distance>=prev-50&&distance<=radius+50){
     wave.hit=true;
-    damageX(enemy.kind.hit*1.25,enemy.x,true);
+    damageX(sameSovereignDamage(enemy),enemy.x,true);
   }
   if(radius>1430)enemy.shock=null;
 }
@@ -148,8 +138,19 @@ function drawSovereignShock(enemy){
 }
 function drawWingedSovereign(enemy){
   if(!enemy.skyFlight||!sovereignWings.naturalWidth)return false;
-  const frame=enemy.airStrikeUntil>run.time?3:[0,1,2,1][Math.floor(clock*(sovereignRage(enemy)?12:8))%4];
-  art(sovereignWings,wingFrames,frame,0,Math.sin(clock*9)*3,enemy.kind.height+33);
+  const phase=clock*(sovereignRage(enemy)?5.6:4.7);
+  const sequence=[0,1,2,1], index=Math.floor(phase)%4, mix=phase%1;
+  const height=enemy.kind.height+33, y=Math.sin(phase*Math.PI/2)*8;
+  ctx.save();
+  ctx.rotate(clamp((enemy.steerX||0)/2100,-.17,.17)*enemy.face);
+  if(enemy.airStrikeUntil>run.time)art(sovereignWings,wingFrames,3,0,y,height);
+  else{
+    ctx.globalAlpha*=1-mix;
+    art(sovereignWings,wingFrames,sequence[index],0,y,height);
+    ctx.globalAlpha=mix;
+    art(sovereignWings,wingFrames,sequence[(index+1)%4],0,y,height);
+  }
+  ctx.restore();
   return true;
 }
 function drawBlast(effect){
@@ -161,4 +162,13 @@ function drawBlast(effect){
   art(blastArt,blastFrames,frame,effect.x,effect.y+(effect.centered?height*.45:0),height);
   ctx.restore();
   return true;
+}
+
+function survivalStatus(r){
+  const s=r.survival;
+  if(s.lootUntil!==undefined)return 'Collect loot · '+Math.max(0,Math.ceil(s.lootUntil-r.time))+' s';
+  const left=r.enemies.filter(e=>e.hp>0);
+  const target=left.reduce((best,e)=>!best||Math.abs(e.x-r.x)<Math.abs(best.x-r.x)?e:best,null);
+  const guide=target&&Math.abs(target.x-r.x)>440?' · '+(target.x<r.x?'←':'→')+' '+Math.round(Math.abs(target.x-r.x)/12)+' m':'';
+  return 'Wave '+Math.max(1,s.wave)+' / '+SURVIVAL_ROUNDS+' · '+left.length+' left'+guide;
 }

@@ -81,7 +81,7 @@ function drawPolishedRope(r){
     const fx=g.x+dx*d/length,fy=g.y+dy*d/length;
     line(d%2===0?'#e0f8fc':'#283b53',1,[fx-nx*2,fy-ny*2],[fx+nx*2+dx/length*2,fy+ny*2+dy/length*2]);
   }
-  ctx.save();ctx.translate(g.x,g.y);ctx.rotate(Math.atan2(-dy,-dx));
+  ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.hookAngle??0);
   if(!art(polishEffects,polishEffectFrames,0,0,11,24))art(propDetailArt,detailFrames,5,0,8,17);
   ctx.restore();
 }
@@ -93,7 +93,7 @@ function drawSovereign(enemy){
   const bob=enemy.moving&&enemy.vy===0?Math.sin(enemy.travel/7)*2:0;
   ctx.save();
   if(rage){ctx.shadowColor='#fa292d';ctx.shadowBlur=12+8*Math.sin(clock*8);}
-  if(!drawWingedSovereign(enemy))art(sovereignArt,sovereignFrames,frame,0,bob,enemy.kind.height);
+  if(!drawSovereignCast(enemy)&&!drawWingedSovereign(enemy))art(sovereignArt,sovereignFrames,frame,0,bob,enemy.kind.height);
   ctx.restore();
   return true;
 }
@@ -118,6 +118,15 @@ function polishedHazard(h){
   ctx.strokeStyle=color;ctx.lineWidth=active?3:2;
   for(const radius of [1,.78+.13*Math.sin(clock*8)]){
     ctx.beginPath();ctx.ellipse(h.x,h.y-3,h.width*radius,20*radius,0,0,Math.PI*2);ctx.stroke();
+  }
+  if(isSovereign(h.owner)){
+    const pulse=active?1+(.58-h.hot)*.9:Math.max(.2,1-h.left);
+    ctx.globalAlpha=active?.58:.66;
+    ctx.strokeStyle='#ffd0a0';
+    ctx.lineWidth=active?2.6:1.4;
+    ctx.setLineDash([8,5]);
+    ctx.beginPath();ctx.ellipse(h.x,h.y-3,h.width*pulse,17*pulse,0,clock*4,clock*4+Math.PI*2);ctx.stroke();
+    ctx.setLineDash([]);
   }
   if(active&&!blastArt.naturalWidth){
     ctx.globalAlpha=clamp(phase+.22,0,1);
