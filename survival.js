@@ -104,7 +104,7 @@ function runHazards(r){return r.story?.hazards||r.survival?.hazards;}
 function updateSovereignShock(enemy,dt){
   if(!isSovereign(enemy))return;
   const r=run;
-  if(!enemy.shock&&r.time>=(enemy.shockAt??(enemy.shockAt=r.time+4))){
+  if(!enemy.retreating&&!sovereignAttackBusy(enemy)&&r.time>=(enemy.shockAt??(enemy.shockAt=r.time+4))){
     enemy.shock={x:enemy.x,y:enemy.y-92,time:0,hit:false};
     enemy.shockAt=r.time+(sovereignRage(enemy)?6.4:8.6);
     r.notice={text:'Sovereign shockwave · Hold Z to block',t:1.45};

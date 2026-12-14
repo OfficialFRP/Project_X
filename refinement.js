@@ -80,28 +80,36 @@ function drawRival(enemy){
 function sameSovereignDamage(enemy){return Math.round(enemy.kind.hit*1.25);}
 function updateRangedSovereign(enemy,dt){
   const r=run, rage=sovereignRage(enemy),dx=r.x-enemy.x, dy=r.y-enemy.y;
+  if(r.y<=SOVEREIGN_RETREAT_LINE)enemy.retreating=true;
+  else if(r.y>SOVEREIGN_RETREAT_LINE+150)enemy.retreating=false;
   enemy.skyFlight=r.y<street-120||enemy.y<street-6;
   enemy.face=Math.sign(dx)||enemy.face;
+  if(enemy.retreating){
+    enemy.approachUntil=0;
+    if(enemy.cast&&!enemy.cast.released)enemy.cast=null;
+  }
+  updateSovereignShock(enemy,dt);
+  if(!enemy.retreating&&!sovereignAttackBusy(enemy))mainBossHazard(enemy,dt);
   if(enemy.approachAt===undefined)enemy.approachAt=r.time+6.5;
-  if(r.time>=enemy.approachAt&&!enemy.cast){
+  if(!enemy.retreating&&r.time>=enemy.approachAt&&!sovereignAttackBusy(enemy)){
     enemy.approachAt=r.time+(rage?8.1:10.1);
     enemy.approachUntil=r.time+1.25;
     enemy.approachHit=false;
   }
   const close=r.time<(enemy.approachUntil??0);
   if(close)enemy.airStrikeUntil=Math.max(enemy.airStrikeUntil??0,r.time+.08);
-  const space=close?72:rage?212:252;
+  const space=enemy.retreating?316:close?72:rage?212:252;
   const gap=close?42:75;
   const side=enemy.face===1&&r.x<r.cam+space+65?-1:enemy.face===-1&&r.x>r.cam+W-space-65?1:enemy.face;
   const xGoal=clamp(r.x-side*space,Math.max(45,r.cam+64),Math.min(r.cam+W-64,r.survival?135+SURVIVAL_LENGTH:Infinity));
-  const yGoal=r.y>=street-120?street:clamp(r.y-Math.sin(r.time*1.25)*32-gap,SPACE_CEILING,street);
+  const yGoal=enemy.retreating?SOVEREIGN_WAIT_ALTITUDE:r.y>=street-120?street:clamp(r.y-Math.sin(r.time*1.25)*32-gap,SOVEREIGN_FLIGHT_LIMIT,street);
   const speed=close?(enemy.skyFlight?690:460):enemy.skyFlight?535:rage?260:225;
   const vel=clamp((xGoal-enemy.x)*2.2,-speed,speed);
   enemy.steerX=(enemy.steerX??0)+(vel-(enemy.steerX??0))*Math.min(1,dt*4.5);
   if(enemy.skyFlight){
     const yVel=clamp((yGoal-enemy.y)*2.7,-690,665);
     enemy.steerY=(enemy.steerY??0)+(yVel-(enemy.steerY??0))*Math.min(1,dt*5);
-    enemy.x+=enemy.steerX*dt;enemy.y=Math.min(street,enemy.y+enemy.steerY*dt);
+    enemy.x+=enemy.steerX*dt;enemy.y=clamp(enemy.y+enemy.steerY*dt,SOVEREIGN_FLIGHT_LIMIT,street);
     enemy.travel+=Math.abs(enemy.steerX*dt);
     if(yGoal===street&&enemy.y>street-8)enemy.y=street;
   }else moveEnemy(enemy,enemy.steerX*dt,dt);
@@ -110,7 +118,7 @@ function updateRangedSovereign(enemy,dt){
     damageX(sameSovereignDamage(enemy),enemy.x);
     r.fx.push({x:r.x,y:r.y-40,t:.48,blast:3,size:105,centered:true});
   }
-  if(!close&&!enemy.cast&&r.time>=enemy.nextShot&&Math.hypot(dx,dy)<1350){
+  if(!enemy.retreating&&!sovereignAttackBusy(enemy)&&r.time>=enemy.nextShot&&Math.hypot(dx,dy)<1350){
     enemy.cast={at:r.time,kind:(enemy.castCount??0)%2,released:false};
     enemy.castCount=(enemy.castCount??0)+1;
     enemy.nextShot=r.time+(rage?2.5:3.25);
@@ -120,19 +128,6 @@ function updateRangedSovereign(enemy,dt){
     fireEnemy(enemy,null,enemy.cast.kind===0?'sovereign-fire':'sovereign-javelin');
   }
   if(enemy.cast&&r.time-enemy.cast.at>.81)enemy.cast=null;
-}
-function drawSovereignProjectile(b){
-  if(b.weapon!=='sovereign-fire'&&b.weapon!=='sovereign-javelin')return false;
-  if(b.weapon==='sovereign-fire'){
-    ctx.shadowColor='#ff612c';ctx.shadowBlur=11;
-    art(blastArt,blastFrames,1,0,17,36);
-  }else{
-    ctx.shadowColor='#ff3d2a';ctx.shadowBlur=15;
-    line('#ed301d',7,[-33,1],[-16,-4],[-5,3],[29,0]);
-    line('#fff4bf',2,[-30,1],[-14,-3],[-6,2],[29,0]);
-    art(blastArt,blastFrames,9,19,12,26);
-  }
-  return true;
 }
 function survivalAvailable(){return Boolean(slots[slot]&&chapters.every((_,i)=>profile.storyCleared.includes(i)));}
 const RUN_RECORDS_KEY='project_x_leaderboards';

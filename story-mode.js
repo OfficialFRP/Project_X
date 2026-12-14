@@ -280,7 +280,10 @@ function mainBossHazard(enemy,dt){
       style===2?[[0,93,.57,.32],[-130,61,.88,.32]]:[[-146,67,.78,.40],[0,67,.98,.40],[146,67,1.18,.40]];
     if(sovereignRage(enemy))pattern.push([-200,80,.74,.6],[200,80,.82,.6]);
     for(const [offset,width,left,hot] of pattern){
-      hazards.push({x:clamp(r.x+offset,r.cam+30,r.cam+W-30),y:clamp(r.y,isSovereign(enemy)?SPACE_CEILING:-125,street),width,left:isSovereign(enemy)?left*.77:left,hot,hit:false,owner:enemy});
+      const x=clamp(r.x+offset,r.cam+30,r.cam+W-30);
+      const sovereign=isSovereign(enemy);
+      const windup=sovereign?left*.9:left;
+      hazards.push({x,y:sovereign?sovereignGroundAt(r,x):clamp(r.y,-125,street),width,left:windup,windup,hot,hit:false,owner:enemy});
     }
   }
 }
@@ -291,7 +294,7 @@ function advanceBossHazards(dt){
     if(hazard.owner.hp<=0||hazard.owner.shellshock>0){hazard.hot=0;continue;}
     if(hazard.left>0){
       hazard.left-=dt;
-      if(hazard.left<=0)r.fx.push({x:hazard.x,y:hazard.y,t:.48,blast:isSovereign(hazard.owner)?3:hazard.owner.kind.weakness,size:hazard.width*1.2});
+      if(hazard.left<=0)r.fx.push({x:hazard.x,y:hazard.y,t:.48,blast:isSovereign(hazard.owner)?3:hazard.owner.kind.weakness,size:hazard.width*(isSovereign(hazard.owner)?1.48:1.2)});
       continue;
     }
     hazard.hot-=dt;

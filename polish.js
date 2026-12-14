@@ -93,7 +93,7 @@ function drawSovereign(enemy){
   const bob=enemy.moving&&enemy.vy===0?Math.sin(enemy.travel/7)*2:0;
   ctx.save();
   if(rage){ctx.shadowColor='#fa292d';ctx.shadowBlur=12+8*Math.sin(clock*8);}
-  if(enemy.skyFlight)drawSovereignWingShape(enemy);
+  if(enemy.skyFlight&&enemy.y<street-4)drawSovereignWingShape(enemy);
   art(sovereignArt,sovereignFrames,frame,0,bob,enemy.kind.height);
   ctx.restore();
   return true;
@@ -109,6 +109,7 @@ function showBossMeters(boss){
 }
 function polishedHazard(h){
   if(!polishEffects.naturalWidth)return false;
+  if(isSovereign(h.owner)&&h.left>0)return drawSovereignWarning(h);
   const active=h.left<=0, phase=active?clamp(h.hot*1.8,0,1):0;
   const pattern=isSovereign(h.owner)?4:h.owner.kind.demon?5:1+h.owner.kind.weakness%4;
   const color=h.owner.kind.color;

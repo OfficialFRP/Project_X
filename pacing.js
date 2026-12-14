@@ -35,28 +35,3 @@ function drawSurvivalStop(r){
   ctx.font='900 13px system-ui';ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillText('STOP',0,0);ctx.restore();
 }
-function drawSovereignWingShape(enemy){
-  const beat=Math.sin(clock*(sovereignRage(enemy)?8.5:6.9));
-  const h=enemy.kind.height;
-  ctx.save();
-  ctx.translate(0,-h*.68);
-  for(const side of [-1,1]){
-    ctx.save();
-    ctx.scale(side,1);
-    ctx.rotate(side*(.07+beat*.16));
-    ctx.beginPath();
-    ctx.moveTo(0,16);
-    ctx.bezierCurveTo(38,-57,91,-82,146,-76+beat*14);
-    ctx.bezierCurveTo(123,-48,137,-11,153,15);
-    ctx.quadraticCurveTo(116,-8,111,44);
-    ctx.quadraticCurveTo(84,19,66,65);
-    ctx.quadraticCurveTo(39,28,0,48);
-    ctx.closePath();
-    ctx.fillStyle=side===-1?'#190f19':'#27121c';ctx.fill();
-    ctx.strokeStyle='#a53b42';ctx.lineWidth=2.7;ctx.stroke();
-    for(const [x,y] of [[146,-76+beat*14],[111,44],[66,65]])
-      line('#64313b',1.7,[0,24],[43,2],[x,y]);
-    ctx.restore();
-  }
-  ctx.restore();
-}
