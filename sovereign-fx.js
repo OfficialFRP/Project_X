@@ -18,51 +18,54 @@ function sovereignGroundAt(r,x){
 }
 
 function drawSovereignWingShape(enemy){
-  const beat=Math.sin(clock*(sovereignRage(enemy)?6.9:5.4));
+  const phase=clock*(sovereignRage(enemy)?6.5:5.1);
+  const beat=Math.sin(phase);
   const h=enemy.kind.height;
   ctx.save();
-  ctx.translate(-h*.04,-h*.67);
+  ctx.translate(-h*.09,-h*.69);
+  ctx.scale(h/175,h/175);
   for(const side of [-1,1]){
-    const span=side<0?.94:.79, flare=beat*14;
     ctx.save();
-    ctx.scale(side*span,1);
-    ctx.rotate(-.10+beat*(side<0?.22:.16));
-    const membrane=ctx.createLinearGradient(4,25,164,-85);
-    membrane.addColorStop(0,'#513041b0');
-    membrane.addColorStop(.36,'#824a6284');
-    membrane.addColorStop(.73,'#97688e41');
-    membrane.addColorStop(1,'#ffbac51a');
-    ctx.fillStyle=membrane;ctx.strokeStyle='#df99b69c';ctx.lineWidth=1.7;
-    ctx.shadowColor='#ee637ab1';ctx.shadowBlur=9;
+    ctx.scale(side*(side<0?.95:.77)*(1+beat*.10),.90+beat*.11);
+    ctx.rotate(-.12+beat*.24);
+    const lift=Math.sin(phase-.65)*14;
+    const wrist=[68,-60];
+    const tips=[[186,-81+lift],[171,-12+lift*.5],[133,27],[91,49],[44,45]];
+    const cloth=ctx.createLinearGradient(8,32,159,-73);
+    cloth.addColorStop(0,'#2b1427ed');
+    cloth.addColorStop(.48,'#461525cb');
+    cloth.addColorStop(.78,'#781f31a8');
+    cloth.addColorStop(1,'#a72b4350');
     ctx.beginPath();
-    ctx.moveTo(0,26);
-    ctx.bezierCurveTo(20,-12,31,-42,56,-55);
-    ctx.bezierCurveTo(86,-85+flare,132,-100+flare,177,-76+flare);
-    ctx.quadraticCurveTo(142,-56+flare,165,-10);
-    ctx.quadraticCurveTo(128,-36,128,23);
-    ctx.quadraticCurveTo(100,-4,91,48);
-    ctx.quadraticCurveTo(65,22,44,54);
-    ctx.quadraticCurveTo(21,28,0,42);
-    ctx.closePath();ctx.fill();ctx.stroke();
-    ctx.shadowBlur=0;
-    ctx.strokeStyle='#402135dc';ctx.lineWidth=5.6;
-    ctx.beginPath();ctx.moveTo(-3,36);ctx.quadraticCurveTo(31,9,56,-55);ctx.stroke();
-    ctx.strokeStyle='#e6adc396';ctx.lineWidth=2;
-    const tips=[[177,-76+flare],[165,-10],[128,23],[91,48],[44,54]];
-    for(const [i,[x,y]] of tips.entries()){
-      ctx.beginPath();ctx.moveTo(53,-52);
-      ctx.bezierCurveTo(57+i*4,-57+i*10,x*.80,y-15,x,y);ctx.stroke();
-    }
-    for(let i=0;i<6;i++){
-      const drift=(clock*(27+i*3)+i*23)%93;
-      ctx.fillStyle=i%2?'#f0b6d9':'#fb8caa';
-      ctx.globalAlpha=.36*(1-drift/93);
-      ctx.beginPath();ctx.arc(83+drift,-31+i*13+beat*9+drift*.24,1.4+(i%3)*.65,0,Math.PI*2);ctx.fill();
+    ctx.moveTo(0,37);
+    ctx.bezierCurveTo(12,2,32,-48,...wrist);
+    ctx.bezierCurveTo(110,-92+lift,153,-99+lift,...tips[0]);
+    ctx.quadraticCurveTo(143,-56,...tips[1]);
+    ctx.quadraticCurveTo(133,-42,...tips[2]);
+    ctx.quadraticCurveTo(101,1,...tips[3]);
+    ctx.quadraticCurveTo(65,24,...tips[4]);
+    ctx.quadraticCurveTo(23,34,0,45);
+    ctx.closePath();
+    ctx.fillStyle=cloth;ctx.fill();
+    ctx.strokeStyle='#ee526d88';ctx.lineWidth=1.2;ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-3,40);
+    ctx.bezierCurveTo(18,11,24,-25,...wrist);
+    ctx.strokeStyle='#230e1a';ctx.lineWidth=7;ctx.stroke();
+    ctx.strokeStyle='#8e3e50';ctx.lineWidth=2.2;ctx.stroke();
+    for(const [index,[x,y]] of tips.entries()){
+      ctx.beginPath();
+      ctx.moveTo(...wrist);
+      ctx.bezierCurveTo(79+index*2,-66+index*11,x*.83,y-26,x,y);
+      ctx.strokeStyle='#2e1122bc';ctx.lineWidth=4-index*.52;ctx.stroke();
+      ctx.strokeStyle='#de5d7664';ctx.lineWidth=1.1;ctx.stroke();
     }
     ctx.restore();
   }
   ctx.restore();
 }
+
 function drawSovereignProjectile(b){
   if(b.weapon==='sovereign-fire'){
     const size=53,length=Math.max(8,Math.min(110,b.travel??0));

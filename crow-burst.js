@@ -1,4 +1,4 @@
-const MAX_CROWS=100, CROW_BURST_HOLD=1, CROW_BURST_CHARGE=3, CROW_BURST_SPEED=1310;
+const MAX_CROWS=100, CROW_BURST_HOLD=.5, CROW_BURST_CHARGE=3, CROW_BURST_SPEED=1310;
 const crowBurstArt=new Image();
 function availableShieldCrows(r){return r.flock.filter(bird=>bird.hp>0&&!bird.dive&&!bird.fire&&!bird.nova);}
 
@@ -116,6 +116,7 @@ function drawCrowBurstPose(r){
   ctx.fillStyle=glow;ctx.fillRect(cx-size,cy-size,size*2,size*2);
   ctx.globalAlpha=1;
   ctx.translate(cx,r.y);ctx.scale(charging?charging.face:r.crowBurstPose.face,1);
+  if(charging){ctx.translate(0,-43);ctx.rotate(.19);ctx.translate(0,43);}
   ctx.shadowColor=progress>.55?'#fffdfa':'#ff263e';
   ctx.shadowBlur=8+progress*25;
   const emmy=profile.avatar==='emmy'&&emmyAvailable();
@@ -123,6 +124,11 @@ function drawCrowBurstPose(r){
   ctx.filter='brightness('+(1+Math.pow(progress,3)*.66)+')';
   if(profile.skin<3&&crowBurstArt.naturalWidth){
     art(crowBurstArt,crowBurstFrames,(emmy?2:0)+(charging?0:1),0,charging?-13:0,height);
+    if(charging&&!emmy){
+      ctx.shadowBlur=0;
+      line('#b66d51',3,[3,-51],[6,-50]);
+      line('#4b2929',.9,[2.7,-51],[4.5,-50],[6.2,-51]);
+    }
     if(r.masked){
       line('#181527',7,[4,charging?-56:-69],[15,charging?-53:-66]);
     }
