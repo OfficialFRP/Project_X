@@ -77,6 +77,7 @@ function storyMap(){
 function storyPanel(kind){
   const s=run.story,c=chapters[s.index], panel=$('panel');
   mode='story-dialogue';page=kind;keys.clear();
+  cancelCrowBurst(run);
   releaseFireHold(run,true);
   run.crowHold=null;run.crowGuard=false;
   $('hud').hidden=true;$('touch').hidden=true;$('bossHud').hidden=true;

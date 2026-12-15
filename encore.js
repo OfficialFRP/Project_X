@@ -38,7 +38,7 @@ function bossPreview(chapter,index){
 const FIRE_HOLD=.23, FIRE_RADIUS=104;
 function isFireKey(code){return code==='ShiftLeft'||code==='ShiftRight';}
 function fireBirds(r){
-  return r.flock.filter(b=>b.hp>0&&!b.fire&&(!b.dive||!b.dive.bomb));
+  return r.flock.filter(b=>b.hp>0&&!b.fire&&!b.nova&&(!b.dive||!b.dive.bomb));
 }
 function readyFireBirds(r){
   const ready=fireBirds(r);
@@ -65,7 +65,7 @@ function fireLaunch(r,bird,target,rain,slot=0){
   bird.dive=null;
   bird.fireReadyAt=r.time+CROW_COOLDOWN;
   bird.fire={phase:'flight',target,rain,slot,age:0,trail:bird.fire?.trail||[],
-    pierce:rain&&slot%2===1,x:target?.x??clamp(bird.x,r.cam+20,r.cam+W-20),y:target?target.y-bodyHeight(target)*.42:street};
+    pierce:rain&&slot%2===1,x:target?.x??(rain?clamp(bird.x,r.cam+20,r.cam+W-20):bird.x+r.face*570),y:target?target.y-bodyHeight(target)*.42:rain?street:bird.y};
 }
 function releaseFireHold(r,cancelled=false){
   if(!r?.fireHold)return;
@@ -82,7 +82,7 @@ function releaseFireHold(r,cancelled=false){
       bird.fire.phase='rise';
     }
     if(hovering.length&&!cancelled)sound('burst');
-  }else if(!cancelled&&targets.length){
+  }else if(!cancelled){
     const birds=readyFireBirds(r);
     const bird=birds.find(b=>!b.primary)||birds[0];
     if(bird){fireLaunch(r,bird,targets[0],false);sound('crow');}
