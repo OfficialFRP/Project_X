@@ -44,7 +44,7 @@ const extendedAchievements=[
  ['twenty','Street Sweeper','Defeat 20 regular enemies in one run'],
  ['fifty','Night Patrol','Defeat 50 regular enemies in one run'],
  ['core','Data Recovery','Collect a core fragment'],
- ['fourcores','Case Built','Collect four fragments toward one boss'],
+ ['fourcores','Case Built','Collect three fragments toward one boss'],
  ['glass','Shattered Glass','Clear Glassworks'],
  ['iron','Break the Shipment','Clear Iron Harbor'],
  ['neon','Lights Out','Clear Neon Veil'],

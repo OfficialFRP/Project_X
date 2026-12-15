@@ -48,6 +48,7 @@ function avatarPose(r){
   const [image,frames,index]=avatarSprite(skin,emmy);
   if(!image.naturalWidth)return false;
   const attack=r.attack, cast=r.throwAnim;
+  const twoHanded=attack?.type==='weapon'&&attack.weaponIndex>=2;
   const speed=Math.abs(r.vx), air=r.jumps>0;
   const running=speed>15&&!air&&!r.climbing&&!r.crawling&&!attack&&!cast;
   const gait=playerGait(r);
@@ -110,7 +111,7 @@ function avatarPose(r){
     line('#171221',10,[5,-48],[grip+11,-62],[grip,-77+reach]);
     line(color,6,[5,-48],[grip+11,-62],[grip,-77+reach]);
   }
-  if(!action&&!flip&&(attack||cast)&&!fullEmmy){
+  if(!twoHanded&&!action&&!flip&&(attack||cast)&&!fullEmmy){
     const kicking=attack?.type==='kick', release=cast?.released||attack?.landed;
     const x=release?(kicking?42:36):16, y=low?(kicking?-14:-26):kicking?-21:-50;
     const armStart=[7,low?-31:kicking?-36:-56];
@@ -124,7 +125,7 @@ function avatarPose(r){
     if(attack.weaponIndex===1){
       ctx.save();ctx.translate(15,-48);ctx.rotate(attack.landed?.35:-.72);
       art(propsArt,propFrames,9,18,10,18);ctx.restore();
-    }else drawWeaponStroke(attack);
+    }else drawWeaponStroke(attack,color,emmy?'#e6b18d':'#b97654');
   }
   if(r.masked&&!r.climbing){
     const shift=bodyShift+(running?2:0);

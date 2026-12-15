@@ -1,4 +1,4 @@
-const CORE_KOS=10;
+const CORE_KOS=10, CORES_PER_BOSS=3;
 const chapters=[
   {title:'Glassworks',district:'Industrial quarter',color:'#77dfca',x:27,y:71,activity:'Narcotics manufacturing and distribution',mini:0,
    intro:'X used to break into buildings like this for a living. Emmy was the first person to ask what he could do with that skill besides take things. When the syndicate kidnapped her, she left a freight receipt at her door for him to find.',
@@ -177,7 +177,7 @@ function collectStoryCore(){
   if(profile.coresFound>=50)unlock('fiftycores');
   save();
   unlock('core');
-  if(s.cores===4){unlock('fourcores');return;}
+  if(s.cores===CORES_PER_BOSS){unlock('fourcores');return;}
   if(s.phase==='search-mini'&&s.cores===1){
     s.section=2;s.dialogue=0;storyPanel('comic');
   }else if(s.phase==='search-mini'&&s.cores===2){
@@ -188,7 +188,6 @@ function collectStoryCore(){
 function enterStoryBoss(main,demon=false){
   const r=run,s=r.story,c=chapters[s.index],kind=demon?c.demonKind:main?c.boss:chapterMini(c);
   s.phase=main?'main':'mini';s.hazards.length=0;
-  r.countdown=START_COUNTDOWN;
   if(kind.name==='The Red Sovereign'){
     s.soloFinal=true;
     s.supports=0;
@@ -230,7 +229,7 @@ function onStoryKill(enemy){
   if(enemy.boss){
     s.phase='search-main';s.boss=null;s.kills=0;s.cores=0;s.hazards.length=0;
     r.ammo+=18;
-    speech(s.index<4?{speaker:'X',text:'Four more fragments and I can trace '+chapters[s.index].boss.name+' directly.',panel:s.index,original:true}:campaignScene('X','Four more fragments. Then we find who gave these orders.',Math.min(10,s.index+1)));
+    speech(s.index<4?{speaker:'X',text:'Three more fragments and I can trace '+chapters[s.index].boss.name+' directly.',panel:s.index,original:true}:campaignScene('X','Three more fragments. Then we find who gave these orders.',Math.min(10,s.index+1)));
     return;
   }
   if(!s.phase.startsWith('search'))return;
@@ -269,7 +268,7 @@ function updateStory(){
     }
     return;
   }
-  if(s.phase.startsWith('search')&&s.cores>=4)enterStoryBoss(s.phase==='search-main');
+  if(s.phase.startsWith('search')&&s.cores>=CORES_PER_BOSS)enterStoryBoss(s.phase==='search-main');
 }
 function mainBossHazard(enemy,dt){
   const r=run,hazards=runHazards(r);
@@ -338,7 +337,7 @@ function storyObjective(s){
   if(s.phase==='loot')return 'Collect boss loot · '+Math.max(0,Math.ceil(s.lootUntil-run.time))+'s';
   if(s.phase==='mini')return 'Defeat '+chapterMini(chapters[s.index]).name;
   if(s.phase==='main')return 'Defeat '+(s.boss?.kind.name||chapters[s.index].boss.name);
-  return (chapterLayouts[s.index]?.sections[s.section-1]||chapters[s.index].district)+' · Core '+s.cores+'/4 · Next drop '+(CORE_KOS-s.kills%CORE_KOS)+' KOs';
+  return (chapterLayouts[s.index]?.sections[s.section-1]||chapters[s.index].district)+' · Core '+s.cores+'/'+CORES_PER_BOSS+' · Next drop '+(CORE_KOS-s.kills%CORE_KOS)+' KOs';
 }
 function rosterMenu(){
   mode='menu';page='characters';

@@ -13,10 +13,12 @@ function drawStartCountdown(r){
   ctx.save();
   ctx.fillStyle='#11092288';ctx.fillRect(0,0,W,H);
   ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font='900 104px system-ui';
-  ctx.strokeStyle='#20132e';ctx.lineWidth=10;
+  ctx.font='bold 80px "Courier New", monospace';
+  ctx.strokeStyle='#103b24';ctx.lineWidth=5;
   const digit=String(Math.ceil(r.countdown));
-  ctx.strokeText(digit,W/2,H/2);ctx.fillStyle='#f9eaff';ctx.fillText(digit,W/2,H/2);
+  ctx.strokeText(digit,W/2,H/2);
+  ctx.shadowColor='#42ff75';ctx.shadowBlur=23;
+  ctx.fillStyle='#b2ffc6';ctx.fillText(digit,W/2,H/2);
   ctx.restore();
 }
 function drawSurvivalStop(r){
