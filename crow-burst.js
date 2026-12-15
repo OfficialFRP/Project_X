@@ -1,7 +1,23 @@
-const CROW_BURST_CHARGE=3, CROW_BURST_SPEED=1310;
+const MAX_CROWS=100, CROW_BURST_HOLD=1, CROW_BURST_CHARGE=3, CROW_BURST_SPEED=1310;
 const crowBurstArt=new Image();
 function availableShieldCrows(r){return r.flock.filter(bird=>bird.hp>0&&!bird.dive&&!bird.fire&&!bird.nova);}
 
+function queueCrowBurst(r,key){
+  r.crowBurstHold=key&&r.jumps>=2&&keys.has('KeyZ')&&availableShieldCrows(r).length
+    ?{key,started:r.time}:null;
+}
+function updateCrowBurstHold(r){
+  const hold=r.crowBurstHold;
+  if(!hold)return;
+  if(r.jumps<2||r.grapple||r.climbing||!keys.has(hold.key)||!keys.has('KeyZ')||!availableShieldCrows(r).length){
+    r.crowBurstHold=null;
+    return;
+  }
+  if(r.time-hold.started>=CROW_BURST_HOLD){
+    r.crowBurstHold=null;
+    startCrowBurst(r,hold.key);
+  }
+}
 function startCrowBurst(r,key){
   if(!key||r.jumps<2||!keys.has('KeyZ')||r.flagPose||!availableShieldCrows(r).length)return;
   r.crowGuard=true;
@@ -10,7 +26,9 @@ function startCrowBurst(r,key){
   sound('charged');
 }
 function cancelCrowBurst(r){
-  if(!r?.crowBurst)return;
+  if(!r)return;
+  r.crowBurstHold=null;
+  if(!r.crowBurst)return;
   r.crowBurst=null;
   r.vy=Math.max(35,r.vy);
 }

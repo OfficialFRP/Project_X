@@ -352,7 +352,7 @@ const weaponArt=new Image(), maskedWeaponArt=new Image(), profileArt=new Image()
 const alleyArt=new Image(), traversalArt=new Image(), bossesArt=new Image(), propDetailArt=new Image();
 const creditImages=[new Image(),new Image()];
 const titleArt=new Image();
-const titleArtPath="opening-title.webp";
+const titleArtPath="opening-title-chainsaw.webp";
 const creditMusic=typeof Audio==='function'?new Audio():null;
 function preload(image,url){return new Promise(resolve=>{image.onload=resolve;image.onerror=resolve;image.src=url;});}
 let audioBus, noiseBuffer, musicClock=0, musicBeat=0, audioScene='';
@@ -436,7 +436,7 @@ function playAudio(){
     }
   }
 }
-const controls='← → or A/D move · ↑ / Space jump · ↑ at ladder climb · ↓ crouch / crawl · ↓↓ drop · G grapple two tiers up · Double-tap direction to sprint · B card (hold to charge) · T cycle owned decks · V punch · C kick · X weapon · Z tap swoop / hold block / double tap dive bomb · Hold Z + second jump for crow burst · Shift tap fire crow / hold and release crow rain · 1–4 weapons · 5–8 decks · M mask · H cycle orbs · N use orb · E end run · P pause · F fullscreen';
+const controls='← → or A/D move · ↑ / Space jump · ↑ at ladder climb · ↓ crouch / crawl · ↓↓ drop · G grapple two tiers up · Double-tap direction to sprint · B card (hold to charge) · T cycle owned decks · V punch · C kick · X weapon · Z tap swoop / hold block / double tap dive bomb · Hold Z + hold second or later jump 1s for crow burst · Shift tap fire crow / hold and release crow rain · 1–4 weapons · 5–8 decks · M mask · H cycle orbs · N use orb · E end run · P pause · F fullscreen';
 function show(view){
   page=view;
   const panel=$('panel');
@@ -464,7 +464,7 @@ function show(view){
   } else if(view==='title'){
     mode='title';
     panel.className='title-screen';
-    panel.innerHTML=menuPlayerSummary()+'<img class="title-key-art" src="'+titleArtPath+'" alt="X faces a city full of enemies as Emmy reaches for him. The Red Sovereign looms above the skyline."><h1 class="project-title">Project<span>_X</span></h1><button class="title-start" data-go="menu">Click anywhere to start</button><p class="menu-controls">'+controls+'</p>';
+    panel.innerHTML=menuPlayerSummary()+'<img class="title-key-art" src="'+titleArtPath+'" alt="X holds a chainsaw as he faces the villains of the city as Emmy reaches for him. The Red Sovereign looms above the skyline."><h1 class="project-title">Project<span>_X</span></h1><button class="title-start" data-go="menu">Click anywhere to start</button><p class="menu-controls">'+controls+'</p>';
   } else if(view==='credits'){
     credit();
   } else if(view==='saves'){
@@ -846,11 +846,12 @@ function jump(key){
     if(run.jumps>=4)unlock('noair');
   }else return;
   run.climbing=false;
-  startCrowBurst(run,key);
+  queueCrowBurst(run,key);
   sound(run.flip>0?'flip':'jump');
 }
 function release(code, cancelled=false){
   keys.delete(code);
+  if(run?.crowBurstHold&&(code==='KeyZ'||code===run.crowBurstHold.key))run.crowBurstHold=null;
   if(mode==='play'&&run?.crowBurst){
     if(code==='KeyZ')cancelCrowBurst(run);
     else if(code===run.crowBurst.key){
@@ -981,7 +982,7 @@ function strike(enemy,damage,source='ranged'){
     let recruits=0;
     if(enemy.boss&&!enemy.mainBoss)recruits=5;
     else if(crowKill&&activeOrb(run)==='red'||source==='crow'&&run.crowKills%2===0)recruits=1;
-    for(let i=0;i<recruits;i++)run.flock.push(makeCrow(false,enemy.x+(i-2)*9,enemy.y-43));
+    for(let i=0;i<recruits&&run.flock.length<MAX_CROWS;i++)run.flock.push(makeCrow(false,enemy.x+(i-2)*9,enemy.y-43));
     if(recruits){
       unlock('recruit');
       if(liveCrows().length>=10)unlock('flock');
@@ -1375,7 +1376,7 @@ function move(dt){
     r.step+=Math.abs(r.x-oldX)/(r.crawling?15:16);
     if(Math.floor(previousStep/2)<Math.floor(r.step/2))sound('foot');
   }
-  r.vy+=1250*dt;
+  r.vy+=(r.crowBurstHold?900:1250)*dt;
   r.y+=r.vy*dt;
   let surface=street, landedOn=null;
   for(const o of r.platforms){
@@ -1573,6 +1574,7 @@ function update(dt,countdownDt=dt){
     if(r.y<-650)buildSkySection(r,i);
   }
   constrainSky(r);
+  updateCrowBurstHold(r);
   move(dt);
   survivalBounds(r);
   constrainSky(r);

@@ -26,7 +26,7 @@ function replayChapterBoss(choice,count=10){
   if(page!=='chapter-title'||!canReplayBoss(index))return false;
   const pick=chapterOpponents(chapters[index])[choice];
   if(!pick)return false;
-  const birds=Number.isFinite(count)?clamp(Math.round(count),1,100):10;
+  const birds=Number.isFinite(count)?clamp(Math.round(count),1,MAX_CROWS):10;
   r.flock=[r.flock[0],...Array.from({length:birds-1},(_,i)=>makeCrow(false,r.x-35-(i%3)*16,r.y-78-Math.floor(i/3)*19))];
   r.story.section=3;
   enterStoryBoss(pick.main,pick.demon);
