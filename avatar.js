@@ -77,7 +77,7 @@ function avatarPose(r){
   if(low&&!fullEmmy&&!useMovement&&!action){ctx.translate(4,0);ctx.scale(1.05,.69);}
   if(frame===0)ctx.scale(1,1+Math.sin(clock*4)*.015);
 
-  if(attack?.type==='weapon'&&attack.weaponIndex===3)ctx.rotate(weaponStroke(attack).reach*.12);
+  if(attack?.type==='weapon'&&attack.weaponIndex===3)ctx.rotate(weaponStroke(attack).reach*.075);
   const bodyShift=attack?.landed?8:0;
   const refined=running?rewardMotionFrame(skin,emmy,gait.frame%2):null;
   const jumpPose=air&&!flip&&!attack&&!cast&&!r.climbing&&armsOutJump(skin,emmy);
@@ -120,7 +120,12 @@ function avatarPose(r){
     if(kicking)line('#f5f1ef',4,[x-3,y+2],[x+5,y+2]);
   }
   if(cast&&!cast.released)box(15,-56,6,9,'#f7e8ff',null);
-  if(!flip&&attack?.type==='weapon')drawWeaponStroke(attack);
+  if(!flip&&attack?.type==='weapon'){
+    if(attack.weaponIndex===1){
+      ctx.save();ctx.translate(15,-48);ctx.rotate(attack.landed?.35:-.72);
+      art(propsArt,propFrames,9,18,10,18);ctx.restore();
+    }else drawWeaponStroke(attack);
+  }
   if(r.masked&&!r.climbing){
     const shift=bodyShift+(running?2:0);
     const y=flip?-52:low?-41:air?-63:-70;

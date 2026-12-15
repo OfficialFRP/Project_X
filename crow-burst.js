@@ -66,7 +66,8 @@ function crowBurstEnemyHit(enemy,wave){
   if(enemy.hp<=0||wave.hit.has(enemy))return;
   wave.hit.add(enemy);
   const lethal=wave.power>=1&&!enemy.mainBoss;
-  const damage=lethal?enemy.hp/Math.max(.001,playerDamageScale())+1:35+155*wave.power;
+  const damage=lethal?enemy.hp/Math.max(.001,playerDamageScale())+1:
+    enemy.boss||enemy.mainBoss?85*8**wave.power:35+155*wave.power;
   strike(enemy,damage,'crow-bomb');
 }
 function updateCrowBurstWave(r,dt){
@@ -76,6 +77,12 @@ function updateCrowBurstWave(r,dt){
   for(const wave of r.crowWaves){
     for(const echo of wave.echoes)if(echo.nova)updateBurstCrow(echo,dt);
     const radius=Math.min(wave.radius,Math.max(0,r.time-wave.started-.045)*CROW_BURST_SPEED);
+    for(const crate of r.platforms){
+      if(crate.kind!=='crate'||!(crate.hp>0))continue;
+      const nearestX=clamp(wave.x,crate.x,crate.x+crate.w);
+      const nearestY=clamp(wave.y,crate.y,crate.baseY??street);
+      if(Math.hypot(nearestX-wave.x,nearestY-wave.y)<=radius)breakCrate(crate,crate.hp);
+    }
     for(const enemy of enemies){
       const targetY=clamp(wave.y,enemy.y-bodyHeight(enemy),enemy.y);
       if(Math.hypot(enemy.x-wave.x,targetY-wave.y)<=radius)crowBurstEnemyHit(enemy,wave);

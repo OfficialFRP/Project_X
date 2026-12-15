@@ -47,7 +47,7 @@ function drawBossStrike(enemy){
   ctx.restore();
 }
 const antagonistRoles=[
-  'Vex runs the drug labs and moves captives through his distribution routes.',
+  'Lucian Morrow runs the drug labs and moves captives through his distribution routes.',
   'Calder smuggles weapons through the docks and shields the syndicate’s human cargo.',
   'Seraph directs the trafficking operation from the theatre district.',
   'Null launders the syndicate’s money and controls access to its records.',
@@ -69,6 +69,7 @@ function storySide(scene){
   return '<p class="story-side">'+(demon?'Hostile entity':'Syndicate antagonist')+' · '+reason+'</p>';
 }
 function comicFrame(scene){
+  if(scene.speaker.split(',')[0]===MORROW_NAME||scene.chapter===0&&scene.frame==='boss')return [morrowComicPanels,0];
   const revised=revisedComicFrame(scene);
   if(revised)return revised;
   const chapter=scene.chapter;
@@ -99,10 +100,12 @@ function comicFrame(scene){
 }
 const animeCastNames=[
   ['X','Emmy','Kuro','Recruited crow','Gangster','Armed bully','Pickpocket','Alley lookout','Feral pit bull','Knife Stalker','Crossbow Watcher','Lab Courier','Harbor Sentry','Veil Fixer','Ledger Drone'],
-  ['Rime','Kiln','Relay','Bastion','Vex','Calder','Seraph','Null','Switchyard Runner','Ledger Bailiff','Pump Sentinel','Choir Herald','Redline Enforcer','Conductor Vash','Warden Knox'],
+  ['Rime','Kiln','Relay','Bastion','Lucian Morrow','Calder','Seraph','Null','Switchyard Runner','Ledger Bailiff','Pump Sentinel','Choir Herald','Redline Enforcer','Conductor Vash','Warden Knox'],
   ['Diver Harker','The Raven Acolyte','The Ash Guardian','Director Graves','Archivist Marr','Engineer Cairn','Prelate Vesper','Dr. Oren','The Drowned Voice','The Bellwing','The Red Sovereign']
 ];
 function fullAnimePortrait(name){
+  if(name===MORROW_NAME&&morrowPortraitArt.naturalWidth)
+    return [morrowPortraitArt,[[0,0,morrowPortraitArt.naturalWidth,morrowPortraitArt.naturalHeight]],0];
   if(name==='The Red Sovereign'&&sovereignArt.naturalWidth)return [sovereignArt,sovereignFrames,1];
   if(name==='Relay'&&relayPortraitArt.naturalWidth)return [relayPortraitArt,relayPortraitFrames,0];
   const monarch=['The Drowned Voice','The Bellwing','The Red Sovereign'].indexOf(name);

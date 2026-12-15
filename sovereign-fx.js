@@ -48,6 +48,21 @@ function drawSovereignWingShape(enemy){
     ctx.closePath();
     ctx.fillStyle=cloth;ctx.fill();
     ctx.strokeStyle='#ee526d88';ctx.lineWidth=1.2;ctx.stroke();
+    ctx.save();
+    ctx.clip();
+    if(sovereignLeatherArt.naturalWidth){
+      ctx.globalCompositeOperation='soft-light';
+      ctx.globalAlpha=.76;
+      ctx.drawImage(sovereignLeatherArt,-5,-103,205,163);
+    }
+    ctx.globalCompositeOperation='screen';
+    ctx.globalAlpha=.36;
+    const sheen=ctx.createLinearGradient(21,-9+beat*20,136,-46-beat*17);
+    sheen.addColorStop(0,'#2d142400');
+    sheen.addColorStop(.48,'#ad5366');
+    sheen.addColorStop(1,'#4b192d00');
+    ctx.fillStyle=sheen;ctx.fillRect(-6,-105,209,166);
+    ctx.restore();
 
     ctx.beginPath();
     ctx.moveTo(-3,40);

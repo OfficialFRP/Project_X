@@ -55,7 +55,7 @@ function transitionScene(index){
   return campaignScene(index===3?'Emmy':'X',index===3?'Null’s records include a train that officially stopped running years ago. The rescue list is still incomplete.':c.outro,Math.min(11,3+index));
 }
 function laterPortraitIndex(name){
-  const shared=['X','Emmy','Kuro','Recruited crow','Gangster','Armed bully','Pickpocket','Alley lookout','Feral pit bull','Knife Stalker','Crossbow Watcher','Lab Courier','Harbor Sentry','Veil Fixer','Ledger Drone','Rime','Kiln','Relay','Bastion','Vex','Calder','Seraph','Null'];
+  const shared=['X','Emmy','Kuro','Recruited crow','Gangster','Armed bully','Pickpocket','Alley lookout','Feral pit bull','Knife Stalker','Crossbow Watcher','Lab Courier','Harbor Sentry','Veil Fixer','Ledger Drone','Rime','Kiln','Relay','Bastion','Lucian Morrow','Calder','Seraph','Null'];
   const direct=shared.indexOf(name);
   if(direct>=0)return direct;
   const group=laterChapters.findIndex(c=>[c.enemy.name,c.mini,c.boss.name,c.demon].includes(name));

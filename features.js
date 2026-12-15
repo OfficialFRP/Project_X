@@ -101,6 +101,7 @@ function paintSkinPreviews(){
 let rosterEntries=[];
 function rosterSprite(index){return namedSprite(rosterEntries[index]?.name);}
 function namedSprite(name){
+  if(name===MORROW_NAME&&morrowSpriteArt.naturalWidth)return [morrowSpriteArt,morrowFrames,0];
   if(name==='The Red Sovereign')return [sovereignArt,sovereignFrames,0];
   const later=laterChapters.findIndex(c=>[c.enemy.name,c.mini,c.boss.name,c.demon].includes(name));
   if(later>=0){
@@ -183,7 +184,7 @@ function openSpriteViewer(name,[image,frames,index,filter='none'],smooth=false){
 const extraScenes=[
  {speaker:'Emmy',text:'I’m not asking you to forget who you were. I’m asking you what you’re going to do next.',panel:0},
  {speaker:'X',text:'She hid a freight receipt where she knew I’d look. She’s still fighting them from the inside.',panel:1},
- {speaker:'Vex',text:'Rime screened the shipment. If you want the woman, the docks have already filed her transfer.',panel:2},
+ {speaker:'Lucian Morrow',text:'Rime screened the shipment. If you want the woman, the docks have already filed her transfer.',panel:2},
  {speaker:'Calder',text:'Kiln keeps the harbor. The receipt you’re holding leads to Seraph’s theatre district.',panel:3},
  {speaker:'Seraph',text:'Emmy got people out through the service hall. Null has the last access log.',panel:4},
  {speaker:'Null',text:'Bastion locked the campus. She’s already sent the records. You’re here for her, aren’t you?',panel:5},

@@ -2,10 +2,10 @@ const CORE_KOS=10;
 const chapters=[
   {title:'Glassworks',district:'Industrial quarter',color:'#77dfca',x:27,y:71,activity:'Narcotics manufacturing and distribution',mini:0,
    intro:'X used to break into buildings like this for a living. Emmy was the first person to ask what he could do with that skill besides take things. When the syndicate kidnapped her, she left a freight receipt at her door for him to find.',
-   dialogue:[['X','That’s Emmy’s handwriting on the duplicate. She left this here for me.'],['X','The lab is Vex’s. If they moved her through here, someone at the docks signed for the transfer.']],
-   outro:'Vex’s ledger points to a freighter unloading at the east docks.',
+   dialogue:[['X','That’s Emmy’s handwriting on the duplicate. She left this here for me.'],['X','The lab is Lucian Morrow’s. If they moved her through here, someone at the docks signed for the transfer.']],
+   outro:'Lucian Morrow’s ledger points to a freighter unloading at the east docks.',
    enemy:{name:'Lab Courier',hp:73,hit:16,speed:103,reach:45,weakness:2,desc:'Carries sealed shipments between the lab and the syndicate’s street distributors.'},
-   boss:{name:'Vex',hp:620,hit:34,ranged:23,area:35,speed:115,reach:75,height:158,weakness:2,desc:'Runs the syndicate’s drug labs and distribution routes. Works with Rime.'}},
+   boss:{name:'Lucian Morrow',hp:620,hit:34,ranged:23,area:35,speed:115,reach:75,height:158,weakness:2,desc:'Runs the syndicate’s drug labs and distribution routes. Works with Rime.'}},
   {title:'Iron Harbor',district:'Freight docks',color:'#ffab69',x:72,y:72,activity:'Arms smuggling and weapons development',mini:1,
    intro:'The freight cranes are still running after midnight. X follows the manifest to a warehouse whose cargo never goes through customs.',
    dialogue:[['X','False compartment. I used to leave a nick in the latch, too.'],['X','Calder’s people shipped weapons into the city. Emmy’s name is on the return manifest, headed for the theatre district.']],
