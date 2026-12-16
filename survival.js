@@ -8,13 +8,17 @@ function chapterOpponents(chapter){
   if(chapter.demonKind)roster.push({kind:chapter.demonKind,role:'Summoned boss',main:true,demon:true});
   return roster;
 }
+function startingCrowLimit(){return king()?100:MAX_CROWS;}
 function canReplayBoss(index){
-  return Boolean(slots[slot]&&profile.storyCleared.includes(index)&&storyUnlocked(index));
+  return Boolean(slots[slot]&&(king()||profile.storyCleared.includes(index))&&storyUnlocked(index));
 }
 function openBossPicker(){
   const index=run?.story?.index;
   if(page!=='chapter-title'||!canReplayBoss(index))return;
   const dialog=$('bossPicker');
+  const count=$('crowReplayCount');
+  count.max=startingCrowLimit();
+  count.value=clamp(count.valueAsNumber||10,1,startingCrowLimit());
   $('bossPickList').innerHTML=chapterOpponents(chapters[index]).map(({kind,role},i)=>
     '<button data-boss-pick="'+i+'"><canvas width="48" height="48" aria-hidden="true"></canvas><span>'+role+'<br><strong>'+kind.name+'</strong></span></button>').join('');
   for(const [i,button] of Array.from($('bossPickList').querySelectorAll('[data-boss-pick]')).entries())
@@ -26,7 +30,7 @@ function replayChapterBoss(choice,count=10){
   if(page!=='chapter-title'||!canReplayBoss(index))return false;
   const pick=chapterOpponents(chapters[index])[choice];
   if(!pick)return false;
-  const birds=Number.isFinite(count)?clamp(Math.round(count),1,MAX_CROWS):10;
+  const birds=Number.isFinite(count)?clamp(Math.round(count),1,startingCrowLimit()):10;
   r.flock=[r.flock[0],...Array.from({length:birds-1},(_,i)=>makeCrow(false,r.x-35-(i%3)*16,r.y-78-Math.floor(i/3)*19))];
   r.story.section=3;
   enterStoryBoss(pick.main,pick.demon);

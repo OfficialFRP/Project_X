@@ -187,6 +187,7 @@ function useOrb(id=profile.orbChoice){
 }
 function suppliesShop(paused){
   const total=profile.cash+(paused?run.cash:0);
+  const free=king();
   return '<div class="supply-stock"><h3>'+(paused?'Supplies':'Power-ups')+'</h3>'+
     (paused?'<p>Available $'+total+' · Run cash is used first.</p>':'')+'<div class="decks">'+
     Object.entries(supplies).filter(([,item])=>paused||item.orb).map(([id,item])=>{
@@ -195,8 +196,8 @@ function suppliesShop(paused){
       const icon=item.art<=4?supplyIcons[item.art]:elementOrbIcons[item.art-5];
       return '<article style="--deck:#92daff"><b>'+item.name+'</b><img class="shop-sprite" src="'+icon+'" alt="'+item.name+'">'+
         '<small>'+item.description+'</small>'+(item.orb?'<small>Carrying '+orbStock(id)+'/'+MAX_ORBS+'</small>':'')+
-        '<button data-supply="'+id+'" '+(full||total<item.price?'disabled':'')+'>'+
-        (full?(item.orb?'Inventory full':'Health full'):(item.orb?'Buy $':'Buy & Use $')+item.price)+'</button>'+use+'</article>';
+        '<button data-supply="'+id+'" '+(full||!free&&total<item.price?'disabled':'')+'>'+
+        (full?(item.orb?'Inventory full':'Health full'):free?(item.orb?'Take orb':'Use free'):(item.orb?'Buy $':'Buy & Use $')+item.price)+'</button>'+use+'</article>';
     }).join('')+'</div></div>';
 }
 function buySupply(id){
@@ -206,11 +207,12 @@ function buySupply(id){
   if(!paused&&!(item.orb&&mode==='menu'&&page==='shop'))return;
   if(!slots[slot]){show('saves');return;}
   const cash=paused?run.cash:0;
-  if(profile.cash+cash<item.price||item.orb&&orbStock(id)>=MAX_ORBS||
+  const price=king()?0:item.price;
+  if(profile.cash+cash<price||item.orb&&orbStock(id)>=MAX_ORBS||
     isHealing(id)&&run.hp>=MAX_HEALTH&&run.reserve>=MAX_RESERVE)return;
-  const paidFromRun=Math.min(cash,item.price);
+  const paidFromRun=Math.min(cash,price);
   if(paused)run.cash-=paidFromRun;
-  profile.cash-=item.price-paidFromRun;
+  profile.cash-=price-paidFromRun;
   if(item.orb)setOrbStock(id,orbStock(id)+1);
   else if(isHealing(id))healPlayer(id==='restore'?MAX_HEALTH+MAX_RESERVE:item.amount);
   else run.ammo+=item.amount;

@@ -129,7 +129,7 @@ function updateRangedSovereign(enemy,dt){
   }
   if(enemy.cast&&r.time-enemy.cast.at>.81)enemy.cast=null;
 }
-function survivalAvailable(){return Boolean(slots[slot]&&chapters.every((_,i)=>profile.storyCleared.includes(i)));}
+function survivalAvailable(){return Boolean(slots[slot]&&(king()||chapters.every((_,i)=>profile.storyCleared.includes(i))));}
 const RUN_RECORDS_KEY='project_x_leaderboards';
 function readRunRecords(){
   try{

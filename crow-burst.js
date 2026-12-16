@@ -1,4 +1,5 @@
-const MAX_CROWS=100, CROW_BURST_HOLD=.5, CROW_BURST_CHARGE=3, CROW_BURST_SPEED=1310;
+const MAX_CROWS=50, CROW_BURST_HOLD=.5, CROW_BURST_CHARGE=3, CROW_BURST_SPEED=1310;
+function crowLimit(){return king()?Infinity:MAX_CROWS;}
 const crowBurstArt=new Image();
 function availableShieldCrows(r){return r.flock.filter(bird=>bird.hp>0&&!bird.dive&&!bird.fire&&!bird.nova);}
 

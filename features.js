@@ -235,7 +235,7 @@ function sceneArt(scene){
       : null
     : null;
   if(archivePanel)
-    return '<img class="comic-image comic-stage" src="archive-'+archivePanel+'.webp" alt="'+chapter.district+' · '+name+'">';
+    return '<img class="comic-image comic-stage" src="archive-'+archivePanel+'.webp'+(archivePanel<48?'?v=hostile':'')+'" alt="'+chapter.district+' · '+name+'">';
   if(name==='Warden Knox'||name==='Archivist Marr')
     return '<canvas class="comic-image comic-stage speaker-panel" data-speaker-panel="'+name+'" role="img" aria-label="'+name+'"></canvas>';
   const [panels,index]=comicFrame(scene);
