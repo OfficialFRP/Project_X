@@ -226,10 +226,19 @@ function drawDialoguePortraits(root){
 }
 function sceneArt(scene){
   const name=scene.speaker.split(',')[0];
+  const chapter=chapters[scene.chapter];
+  // Illustration selection follows the dialogue, so inserted pages cannot shift the art.
+  const archivePanel=scene.chapter===5
+    ? name===chapterMini(chapter).name&&scene.text===bossDialogue(5,true).text?46
+      : name===chapter.boss.name&&scene.text===chapter.arrival[0]?47
+      : name===chapter.boss.name&&scene.text===bossDialogue(5,false).text?48
+      : null
+    : null;
+  if(archivePanel)
+    return '<img class="comic-image comic-stage" src="archive-'+archivePanel+'.webp" alt="'+chapter.district+' · '+name+'">';
   if(name==='Warden Knox'||name==='Archivist Marr')
     return '<canvas class="comic-image comic-stage speaker-panel" data-speaker-panel="'+name+'" role="img" aria-label="'+name+'"></canvas>';
   const [panels,index]=comicFrame(scene);
-  const chapter=chapters[scene.chapter];
   const caption=chapter?chapter.district+' · '+scene.speaker:scene.speaker;
   return '<img class="comic-image comic-stage" src="'+panels[index]+'" alt="'+caption+'">';
 }
