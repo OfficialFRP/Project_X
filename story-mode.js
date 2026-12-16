@@ -84,7 +84,7 @@ function storyPanel(kind){
   panel.hidden=false;panel.className='story-panel';
   panel.style.backgroundImage='';
   panel.style.setProperty('--chapter-color',c.color);
-  let numbered=null;
+  let numbered=null, dialogueSpeaker=null;
   if(kind==='prologue'){
     const entry=prologuePanels()[s.dialogue];
     numbered=entry;
@@ -108,6 +108,7 @@ function storyPanel(kind){
     panel.innerHTML=sceneArt({...entry,chapter:s.index})+'<div class="story-copy"><p class="tag">'+c.title+' cleared · '+formatRunTime(s.completedAt??run.time)+'</p><h2>'+entry.speaker+'</h2><p>' +entry.text+'</p>'+unlockMessage+'<nav><button class="primary" data-go="next-chapter">Next chapter</button><button data-go="story">City map</button></nav></div>';
   }else if(kind==='reunion'){
     const entry=s.dialogue===0?campaignScene('Emmy','The tower is evacuated. Whatever they built into you, you used it to get people out.',11):campaignScene('X','I only knew who I was because you gave me a chance to choose.',11);
+    dialogueSpeaker=entry.speaker;
     panel.innerHTML=sceneArt({...entry,chapter:s.index,frame:'embrace'})+'<div class="story-copy"><p class="tag">'+c.title+' cleared · '+formatRunTime(s.completedAt??run.time)+'</p><h2>'+entry.speaker+'</h2><p>'+entry.text+'</p><button class="primary" data-go="story-continue">Continue</button></div>';
   }else if(kind==='ending'){
     panel.innerHTML=sceneArt({speaker:'X and Emmy',frame:'embrace'})+'<div class="story-copy"><h2>Found You</h2><p>Emmy pulls X close as sirens approach. Behind them, flames light the sky over the biomedical tower.</p><button class="primary" data-go="story-continue">Continue</button></div>';
@@ -120,6 +121,9 @@ function storyPanel(kind){
     const pages=boardPages();numbered=pages.at(kind==='thanks'?-1:-2);
   }
   if(numbered)panel.insertAdjacentHTML('beforeend',storySlideNumber(numbered));
+  const speaker=dialogueSpeaker||numbered?.speaker;
+  if(speaker)panel.querySelector('.story-copy h2')?.insertAdjacentHTML('afterbegin',speakerHeadMarkup(speaker));
+  drawDialoguePortraits(panel);
   if(kind==='chapter-title'&&canReplayBoss(s.index))panel.querySelector('.story-copy')?.insertAdjacentHTML('beforeend','<button data-go="boss-picker">Boss Select</button>');
   if(kind==='prologue'||kind==='chapter-title'||kind==='comic'&&s.dialogue>0||
     kind==='reunion'&&s.dialogue>0||kind==='ending'||kind==='thanks'){

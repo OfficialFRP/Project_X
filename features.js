@@ -191,7 +191,43 @@ const extraScenes=[
  {speaker:'Emmy',text:'The service door is open. Forget the servers. Let’s get out together.',panel:6},
  {speaker:'Emmy',text:'You came back. Now we get to decide what happens next.',panel:7}
 ];
+function dialoguePortrait(name){
+  return fullAnimePortrait(name)||namedSprite(name);
+}
+function speakerHeadMarkup(speaker){
+  const name=speaker.split(',')[0];
+  if(!dialoguePortrait(name))return '';
+  return '<canvas class="speaker-head" width="96" height="96" data-speaker-head="'+name+'" aria-hidden="true"></canvas>';
+}
+function renderSpeakerHead(canvas,name){
+  const portrait=dialoguePortrait(name);
+  if(!portrait?.[0].naturalWidth)return false;
+  const [image,frames,index]=portrait;
+  const [x,y,width,height]=frames[index];
+  const crop=Math.min(width,height*.36);
+  const center=name==='Warden Knox'?.535:name==='Archivist Marr'?.515:.5;
+  const sx=x+clamp(width*center-crop/2,0,width-crop);
+  const context=canvas.getContext('2d');
+  context.clearRect(0,0,canvas.width,canvas.height);
+  context.drawImage(image,sx,y,crop,crop,0,0,canvas.width,canvas.height);
+  return true;
+}
+function drawDialoguePortraits(root){
+  for(const canvas of root.querySelectorAll('[data-speaker-head]'))
+    renderSpeakerHead(canvas,canvas.dataset.speakerHead);
+  for(const canvas of root.querySelectorAll('[data-speaker-panel]')){
+    const portrait=dialoguePortrait(canvas.dataset.speakerPanel);
+    if(!portrait?.[0].naturalWidth)continue;
+    const [image,frames,index]=portrait;
+    const [x,y,width,height]=frames[index];
+    canvas.width=width;canvas.height=height;
+    canvas.getContext('2d').drawImage(image,x,y,width,height,0,0,width,height);
+  }
+}
 function sceneArt(scene){
+  const name=scene.speaker.split(',')[0];
+  if(name==='Warden Knox'||name==='Archivist Marr')
+    return '<canvas class="comic-image comic-stage speaker-panel" data-speaker-panel="'+name+'" role="img" aria-label="'+name+'"></canvas>';
   const [panels,index]=comicFrame(scene);
   const chapter=chapters[scene.chapter];
   const caption=chapter?chapter.district+' · '+scene.speaker:scene.speaker;
@@ -237,12 +273,15 @@ function storyBoard(index=boardIndex){
   mode='menu';page='board';
   panel.className='story-panel board-panel';panel.style.backgroundImage='';
   panel.innerHTML=sceneArt(scene)+
-    '<div class="story-copy"><p class="tag">'+(scene.title||'Project_X')+' · '+(boardIndex+1)+' / '+pages.length+'</p><h2>'+scene.speaker+'</h2><p>'+scene.text+'</p>'+storySide(scene)+'<nav><button data-board="-1" '+(boardIndex===0?'disabled':'')+'>Previous</button><button class="primary" data-board="1" '+(boardIndex===pages.length-1?'disabled':'')+'>Next</button><button data-go="menu">Back to title</button></nav></div>';
+    '<div class="story-copy"><p class="tag">'+(scene.title||'Project_X')+' · '+(boardIndex+1)+' / '+pages.length+'</p><h2>'+speakerHeadMarkup(scene.speaker)+scene.speaker+'</h2><p>'+scene.text+'</p>'+storySide(scene)+'<nav><button data-board="-1" '+(boardIndex===0?'disabled':'')+'>Previous</button><button class="primary" data-board="1" '+(boardIndex===pages.length-1?'disabled':'')+'>Next</button><button data-go="menu">Back to title</button></nav></div>';
+  drawDialoguePortraits(panel);
 }
 function speech(scene){
   const box=$('speech');
   const contextual={...scene,chapter:run.story?.index};
-  box.innerHTML=sceneArt(contextual)+'<div>'+storySlideNumber(contextual)+'<b>'+scene.speaker+'</b><p>'+scene.text+'</p>'+storySide(contextual)+'</div>';
+  const head=speakerHeadMarkup(scene.speaker);
+  box.innerHTML=(head||'<span aria-hidden="true"></span>')+'<div>'+storySlideNumber(contextual)+'<b>'+scene.speaker+'</b><p>'+scene.text+'</p>'+storySide(contextual)+'</div>';
+  drawDialoguePortraits(box);
   box.hidden=false;
   run.speechUntil=run.time+5;
 }

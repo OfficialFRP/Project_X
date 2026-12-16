@@ -138,11 +138,7 @@ function polishedHazard(h){
   return true;
 }
 function renderBossHead(canvas,name){
-  const portrait=fullAnimePortrait(name);
-  if(!portrait)return;
-  const [image,frames,i]=portrait;
-  const [x,y,w,h]=frames[i], crop=Math.min(w*.65,h*.42);
-  canvas.getContext('2d').drawImage(image,x+(w-crop)/2,y,crop,crop,0,0,48,48);
+  renderSpeakerHead(canvas,name);
 }
 function positionBossPreview(marker,clientX,clientY){
   const popup=marker.nextElementSibling;

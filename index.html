@@ -84,6 +84,10 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 
 .story-slide-number{color:#d0c1f3;background:#100b21dd;border-radius:99px;padding:.28em .6em;font-size:.78em;font-weight:800}
 #panel>.story-slide-number{position:absolute;right:1em;top:1em;z-index:2}
+.speaker-head{width:46px;height:46px;vertical-align:middle;margin-right:.45em;border-radius:8px;border:1px solid #887199;background:#20172d}
+#speech .speaker-head{width:min(100%,72px);height:auto;aspect-ratio:1;margin:0;justify-self:center}
+.story-panel .speaker-panel{display:block;width:100%;height:min(57dvh,460px);object-fit:contain;border:3px solid var(--chapter-color);box-shadow:6px 6px #000}
+@media(max-width:600px){.story-panel .speaker-panel{height:35dvh}}
 #speech .story-slide-number{display:inline-block;margin-right:.55em}
 .story-copy button[data-go="story-back"]{margin-left:.42em}
 
@@ -175,8 +179,8 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="expansion-sprites.js"></script>
 <script src="expansion-portraits.js"></script>
 <script src="expansion.js?v=morrow"></script>
-<script src="features.js?v=grip"></script>
-<script src="story-mode.js?v=grip"></script>
+<script src="features.js?v=speaker-portraits"></script>
+<script src="story-mode.js?v=speaker-portraits"></script>
 <script src="avatar-art.js"></script>
 <script src="city-map.js"></script>
 <script src="avatar.js?v=grip"></script>
@@ -212,7 +216,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="seraph-panel.js"></script>
 <script src="polish-story.js"></script>
 <script src="polish-art.js"></script>
-<script src="polish.js?v=sovereign"></script>
+<script src="polish.js?v=speaker-portraits"></script>
 <script src="survival-art.js"></script>
 <script src="survival.js?v=sovereign"></script>
 <script src="refinement-art.js"></script>
