@@ -360,7 +360,7 @@ const weaponArt=new Image(), maskedWeaponArt=new Image(), profileArt=new Image()
 const alleyArt=new Image(), traversalArt=new Image(), bossesArt=new Image(), propDetailArt=new Image();
 const creditImages=[new Image(),new Image()];
 const titleArt=new Image();
-const titleArtPath="opening-title-morrow.webp";
+const titleArtPath="opening-title-standoff.webp";
 const creditMusic=typeof Audio==='function'?new Audio():null;
 function preload(image,url){return new Promise(resolve=>{image.onload=resolve;image.onerror=resolve;image.src=url;});}
 let audioBus, noiseBuffer, musicClock=0, musicBeat=0, audioScene='';
@@ -472,7 +472,7 @@ function show(view){
   } else if(view==='title'){
     mode='title';
     panel.className='title-screen';
-    panel.innerHTML=menuPlayerSummary()+'<img class="title-key-art" src="'+titleArtPath+'" alt="X holds a chainsaw as he faces the villains of the city as Emmy reaches for him. The Red Sovereign looms above the skyline."><h1 class="project-title">Project<span>_X</span></h1><button class="title-start" data-go="menu">Click anywhere to start</button><p class="menu-controls">'+controls+'</p>';
+    panel.innerHTML=menuPlayerSummary()+'<img class="title-key-art" src="'+titleArtPath+'" alt="X aims his chainsaw at the city villains as Emmy reaches for him. Lucian Morrow turns aside with a rose."><h1 class="project-title">Project<span>_X</span></h1><button class="title-start" data-go="menu">Click anywhere to start</button><p class="menu-controls">'+controls+'</p>';
   } else if(view==='credits'){
     credit();
   } else if(view==='saves'){
