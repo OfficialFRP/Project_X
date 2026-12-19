@@ -359,8 +359,8 @@ const bossMotionArt=new Image(), roofEnemyArt=new Image(), flockArt=new Image(),
 const weaponArt=new Image(), maskedWeaponArt=new Image(), profileArt=new Image(), architectureArt=new Image();
 const alleyArt=new Image(), traversalArt=new Image(), bossesArt=new Image(), propDetailArt=new Image();
 const creditImages=[new Image(),new Image()];
-const titleArt=new Image();
-const titleArtPath="opening-title-ledge.webp";
+const titleArt=new Image(), marrMotion=new Image();
+const titleArtPath="opening-title-command.webp";
 const creditMusic=typeof Audio==='function'?new Audio():null;
 function preload(image,url){return new Promise(resolve=>{image.onload=resolve;image.onerror=resolve;image.src=url;});}
 let audioBus, noiseBuffer, musicClock=0, musicBeat=0, audioScene='';
@@ -1939,6 +1939,20 @@ function kineticSprite(image,frames,index,height,travel,bounce=0,shift=0){
   }
   ctx.drawImage(image,sx,sy,sw,hip+1,x,y,width,(hip+1)*scale);
 }
+function drawMarr(e,phase,bounce){
+  const pose=phase==='windup'?6:phase==='strike'?7:phase==='recover'?8:
+    e.shotPose>0?(e.shotPose>.22?6:e.shotPose>.08?7:8):
+    e.vy<0?4:e.vy>0?5:e.moving?[1,2,3,0][Math.floor(e.travel/15)%4]:0;
+  // Anchor each pose at the pelvis and boot line, independent of coat and book.
+  const [sx,sy,w,h,cx]=[
+    [0,0,209,205,110],[209,0,209,205,117],[418,0,209,205,108],
+    [0,209,209,204,112],[209,209,209,163,116],[418,209,209,204,112],
+    [0,419,197,203,107],[198,419,220,203,113],[418,419,209,203,110]
+  ][pose];
+  const scale=e.kind.height/196;
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(marrMotion,sx,sy,w,h,-cx*scale,bounce-h*scale,w*scale,h*scale);
+}
 function drawEnemyBody(e){
   ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.face,1);
   const c=e.hit>0?'#ffd1f2':e.freeze>0?'#82e7ff':e.kind.color;
@@ -1956,6 +1970,9 @@ function drawEnemyBody(e){
     ctx.save();
     ctx.rotate(e.vy<0?.17:e.vy>0?-.10:moving?.075+stride*.008:-.12*preparatory+.19*lunge+(braced?.045:0));
     ctx.scale(1+.023*breath+.048*lunge,1+.024*breath-.09*preparatory);
+    if(e.kind.name==='Archivist Marr'&&marrMotion.naturalWidth){
+      drawMarr(e,phase,bounce);
+    }else{
     let image,frames,index,motion=false;
     const baseIndex=bosses.indexOf(e.kind);
     if(e.kind.newMain||e.kind.newSprite!==undefined){
@@ -1991,6 +2008,7 @@ function drawEnemyBody(e){
       if(e.vy<0&&!motion)ctx.scale(1.035,.95);
       if(moving&&!motion)kineticSprite(image,frames,index,e.kind.height,e.travel,bounce);
       else art(image,frames,index,0,bounce,e.kind.height);
+    }
     }
     ctx.restore();
     if(phase==='strike'||e.strikeGlow>run.time)drawBossStrike(e);
@@ -2432,6 +2450,7 @@ const assetLoads=[
   ...polishLoads(),...survivalLoads(),...refinementLoads(),
   () => preload(crowBurstArt,crowBurstAsset),
   () => preload(titleArt,titleArtPath),
+  () => preload(marrMotion,"marr-motion.webp"),
   () => preload(skyTerrain,skyTerrainAsset), () => preload(moonFlagArt,moonFlagAsset),
   () => preload(backdrop,alleyAsset), () => preload(sprites,spriteAsset),
   () => preload(combatArt,combatAsset), () => preload(propsArt,propsAsset), () => preload(structureArt,structureAsset),
