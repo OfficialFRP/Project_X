@@ -159,7 +159,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <nav aria-label="Sprite zoom"><button id="spriteOut" type="button" aria-label="Zoom out">−</button><button id="spriteIn" type="button" aria-label="Zoom in">+</button><button id="spriteReset" type="button">Reset view</button><output id="spriteZoom" aria-live="polite"></output></nav>
 </dialog>
 <aside id="speech" hidden aria-live="polite"></aside>
-<div id="touch" hidden><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="ArrowDown">Down</button><button data-key="ArrowUp">Up</button></div><div><button data-key="Space">Jump</button><button data-key="KeyG">Hook</button><button data-key="KeyB">Card</button><button data-key="KeyV">Punch</button><button data-key="KeyC">Kick</button><button data-key="KeyX">Weapon</button><button data-key="KeyZ">Crow</button><button data-key="ShiftLeft" aria-label="Fire crow or hold for crow rain">Fire Crow</button><button data-key="KeyQ">Gear</button><button data-key="KeyT">Deck</button><button data-key="KeyM">Mask</button></div></div>
+<div id="touch" hidden><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="ArrowDown">Down</button><button data-key="ArrowUp">Up</button><button data-key="KeyW">Climb</button></div><div><button data-key="Space">Jump</button><button data-key="KeyG">Hook</button><button data-key="KeyB">Card</button><button data-key="KeyV">Punch</button><button data-key="KeyC">Kick</button><button data-key="KeyX">Weapon</button><button data-key="KeyZ">Crow</button><button data-key="ShiftLeft" aria-label="Fire crow or hold for crow rain">Fire Crow</button><button data-key="KeyQ">Gear</button><button data-key="KeyT">Deck</button><button data-key="KeyM">Mask</button></div></div>
 <section id="panel" class="loading"><p class="tag">Project_X</p><h2>Initializing…</h2><progress id="loadingProgress" value="0" max="1" aria-label="Game assets loaded"></progress><p id="loadingCount" role="status">Loading game assets</p></section>
 </main>
 <script src="sprites.js"></script>
@@ -444,7 +444,7 @@ function playAudio(){
     }
   }
 }
-const controls='← → or A/D move · ↑ ↓ street depth · ↑ at building / Space jump · hold ↓ after jump 2+ to slam · release ↓ to move · jump from back edge or grapple for roofs · ↑ at ladder climb · S or ↓ at front edge crouch · ↓↓ drop · G grapple two tiers up · Double-tap direction to sprint · B card (hold to charge) · T cycle owned decks · V punch · C kick · X weapon · Z tap swoop / hold block / double tap dive bomb · Hold Z + hold second or later jump 0.5s for crow burst · Shift tap fire crow / hold and release crow rain · 1–4 equip / stow weapons · 5–8 decks · M mask · H cycle orbs · N use orb · E end run · P pause · F fullscreen';
+const controls='← → or A/D move · ↑ ↓ street depth · press ↑ again at back edge / Space jump · hold ↓ after jump 2+ to slam · release ↓ to move · jump from back edge or grapple for roofs · W climb ladder · ↑ climb above street · S or press ↓ again at front edge to crouch · ↓↓ drop · G grapple two tiers up · Double-tap direction to sprint · B card (hold to charge) · T cycle owned decks · V punch · C kick · X weapon · Z tap swoop / hold block / double tap dive bomb · Hold Z + hold second or later jump 0.5s for crow burst · Shift tap fire crow / hold and release crow rain · 1–4 equip / stow weapons · 5–8 decks · M mask · H cycle orbs · N use orb · E end run · P pause · F fullscreen';
 function show(view){
   page=view;
   const panel=$('panel');
@@ -756,6 +756,7 @@ function press(code){
   if(mode==='play'&&!run.jumps&&!run.grapple&&(code==='ArrowDown'||code==='KeyS'))tryDrop();
   if(!['play','loading'].includes(mode)&&menuKey(code))return;
   if(mode!=='play'||run.countdown>0||run.crowBurst)return;
+  if(code==='ArrowDown')run.frontCrouch=run.y===street&&!run.jumps&&!run.grapple&&depth(run)===46;
   const horizontal=['ArrowLeft','KeyA'].includes(code)?-1:['ArrowRight','KeyD'].includes(code)?1:0;
   if(horizontal){
     const name=horizontal<0?'left':'right';
@@ -764,7 +765,7 @@ function press(code){
     run.lastDirection[name]=run.time;
   }
   if(code==='Space'||code==='ArrowUp'&&!run.grapple){
-    if(code==='Space'||(atFacade(run)&&!findLadder(run,-1)))jump(code);
+    if(code==='Space'||atBackEdge(run))jump(code);
   }
   if(code==='KeyB'&&(run.ammo>0||onMoon(run)))run.charge=run.time;
   if(code==='KeyV')swing('punch');
@@ -842,8 +843,8 @@ function tryDrop(){
   r.downTap=now;
   r.dropCandidate=r.surface&&['roof','tower','escape'].includes(r.surface.kind)?r.surface:null;
 }
-function atFacade(r){
-  return r.y===street&&!r.jumps&&!depth(r)&&r.buildings.some(b=>b.bottom===street&&r.x>=b.x&&r.x<=b.x+b.w);
+function atBackEdge(r){
+  return r.y===street&&!r.jumps&&!depth(r);
 }
 function depth(actor){return actor.depth||0}
 function roadProp(o){
@@ -885,6 +886,7 @@ function jump(key){
 }
 function release(code, cancelled=false){
   keys.delete(code);
+  if(run&&code==='ArrowDown')run.frontCrouch=false;
   if(run&&code==='ArrowDown'&&run.kneeHeld){run.kneeHeld=false;run.knee=0;}
   if(run?.crowBurstHold&&(code==='KeyZ'||code===run.crowBurstHold.key))run.crowBurstHold=null;
   if(mode==='play'&&run?.crowBurst){
@@ -1112,7 +1114,7 @@ function swing(type){
     return;
   }
   const weapon=type==='weapon'?{...gear[run.weapon],windup:.12}:unarmed[type];
-  run.attack={type,weapon,weaponIndex:run.weapon,elapsed:0,landed:false,face:run.face,low:run.crawling||(run.jumps===0&&(keys.has('ArrowDown')||keys.has('KeyS')))};
+  run.attack={type,weapon,weaponIndex:run.weapon,elapsed:0,landed:false,face:run.face,low:run.crawling||(run.jumps===0&&(keys.has('KeyS')||keys.has('ArrowDown')&&(run.y!==street||run.frontCrouch)))};
 }
 function weaponStroke(attack){
   const phase=clamp(attack.elapsed/attack.weapon.windup,0,1);
@@ -1434,11 +1436,11 @@ function move(dt){
     r.depth=roadStep(r,clamp(before+(Number(keys.has('ArrowDown'))-Number(up))*132*dt,0,46),14);
     r.depthWalk=r.depth!==before;
     r.step+=Math.abs(r.depth-before)/12;
-    if(before>0&&!r.depth&&keys.has('ArrowUp')&&atFacade(r)&&!findLadder(r,-1))jump('ArrowUp');
   }
-  const ladder=r.slam||r.jumps||depth(r)||r.dropPlatform?null:up?findLadder(r,-1):down?findLadder(r,1):null;
+  if(!onRoad||depth(r)!==46||!down)r.frontCrouch=false;
+  const ladder=r.slam||r.jumps||depth(r)||r.dropPlatform?null:up&&(!onRoad||keys.has('KeyW'))?findLadder(r,-1):down?findLadder(r,1):null;
   const underPipe=r.platforms.some(o=>inLane(r,o)&&o.kind==='pipe'&&r.x>o.x&&r.x<o.x+o.w&&r.y>street-32);
-  r.crawling=((down&&(!onRoad||keys.has("KeyS")||depth(r)===46))||underPipe)&&!ladder&&r.jumps===0&&!r.grapple;
+  r.crawling=((down&&(!onRoad||keys.has("KeyS")||r.frontCrouch))||underPipe)&&!ladder&&r.jumps===0&&!r.grapple;
   r.climbing=Boolean(ladder&&!r.grapple);
   r.moving=r.depthWalk||direction!==0;
   if(direction&&!r.attack)r.face=direction;
