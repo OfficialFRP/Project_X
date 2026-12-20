@@ -50,7 +50,7 @@ function avatarPose(r){
   const attack=r.attack, cast=r.throwAnim;
   const twoHanded=attack?.type==='weapon'&&attack.weaponIndex>=2;
   const speed=Math.abs(r.vx), air=r.jumps>0;
-  const running=speed>15&&!air&&!r.climbing&&!r.crawling&&!attack&&!cast;
+  const running=(r.depthWalk||speed>15)&&!air&&!r.climbing&&!r.crawling&&!attack&&!cast;
   const gait=playerGait(r);
   const flip=r.flip>0&&skin!==7&&!cast&&!r.climbing;
   const low=r.crawling||attack?.low||cast?.low;
@@ -159,7 +159,7 @@ function updatePatrol(enemy,dt){
     if(enemy.gun&&r.time>=enemy.nextShot&&dy<105&&Math.abs(dx)<sight){
       fireEnemy(enemy);enemy.nextShot=r.time+enemyShotInterval(3);
     }
-    if(Math.abs(dx)<reach&&dy<43&&enemy.cool<=0){
+    if(aligned(enemy,r)&&Math.abs(dx)<reach&&dy<43&&enemy.cool<=0){
       if(damageX(enemy.kind.hit,enemy.x))r.cash=Math.max(0,r.cash-(enemy.kind.steal||0));
       enemy.cool=1;
     }

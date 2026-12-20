@@ -159,7 +159,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <nav aria-label="Sprite zoom"><button id="spriteOut" type="button" aria-label="Zoom out">−</button><button id="spriteIn" type="button" aria-label="Zoom in">+</button><button id="spriteReset" type="button">Reset view</button><output id="spriteZoom" aria-live="polite"></output></nav>
 </dialog>
 <aside id="speech" hidden aria-live="polite"></aside>
-<div id="touch" hidden><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="ArrowDown">Down</button><button data-key="ArrowUp">Climb</button></div><div><button data-key="Space">Jump</button><button data-key="KeyG">Hook</button><button data-key="KeyB">Card</button><button data-key="KeyV">Punch</button><button data-key="KeyC">Kick</button><button data-key="KeyX">Weapon</button><button data-key="KeyZ">Crow</button><button data-key="ShiftLeft" aria-label="Fire crow or hold for crow rain">Fire Crow</button><button data-key="KeyQ">Gear</button><button data-key="KeyT">Deck</button><button data-key="KeyM">Mask</button></div></div>
+<div id="touch" hidden><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="ArrowDown">Down</button><button data-key="ArrowUp">Up</button></div><div><button data-key="Space">Jump</button><button data-key="KeyG">Hook</button><button data-key="KeyB">Card</button><button data-key="KeyV">Punch</button><button data-key="KeyC">Kick</button><button data-key="KeyX">Weapon</button><button data-key="KeyZ">Crow</button><button data-key="ShiftLeft" aria-label="Fire crow or hold for crow rain">Fire Crow</button><button data-key="KeyQ">Gear</button><button data-key="KeyT">Deck</button><button data-key="KeyM">Mask</button></div></div>
 <section id="panel" class="loading"><p class="tag">Project_X</p><h2>Initializing…</h2><progress id="loadingProgress" value="0" max="1" aria-label="Game assets loaded"></progress><p id="loadingCount" role="status">Loading game assets</p></section>
 </main>
 <script src="sprites.js"></script>
@@ -183,7 +183,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="story-mode.js?v=speaker-portraits"></script>
 <script src="avatar-art.js"></script>
 <script src="city-map.js"></script>
-<script src="avatar.js?v=grip"></script>
+<script src="avatar.js?v=depth1"></script>
 <script src="shop-sprites.js"></script>
 <script src="boss-effects.js"></script>
 <script src="motion-costumes-a.js?v=orb"></script>
@@ -220,7 +220,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="survival-art.js"></script>
 <script src="survival.js?v=300m-1"></script>
 <script src="refinement-art.js"></script>
-<script src="refinement.js?v=king-flock"></script>
+<script src="refinement.js?v=depth1"></script>
 <script src="pacing.js?v=grip"></script>
 <script src="sovereign-fx.js?v=morrow"></script>
 <script src="crow-burst-art.js"></script>
@@ -444,7 +444,7 @@ function playAudio(){
     }
   }
 }
-const controls='← → or A/D move · ↑ / Space jump · ↑ at ladder climb · ↓ crouch / crawl · ↓↓ drop · G grapple two tiers up · Double-tap direction to sprint · B card (hold to charge) · T cycle owned decks · V punch · C kick · X weapon · Z tap swoop / hold block / double tap dive bomb · Hold Z + hold second or later jump 0.5s for crow burst · Shift tap fire crow / hold and release crow rain · 1–4 equip / stow weapons · 5–8 decks · M mask · H cycle orbs · N use orb · E end run · P pause · F fullscreen';
+const controls='← → or A/D move · ↑ ↓ street depth · ↑ at building / Space jump · hold ↓ after jump 2+ to slam · ↑ at ladder climb · S or ↓ at front edge crouch · ↓↓ drop · G grapple two tiers up · Double-tap direction to sprint · B card (hold to charge) · T cycle owned decks · V punch · C kick · X weapon · Z tap swoop / hold block / double tap dive bomb · Hold Z + hold second or later jump 0.5s for crow burst · Shift tap fire crow / hold and release crow rain · 1–4 equip / stow weapons · 5–8 decks · M mask · H cycle orbs · N use orb · E end run · P pause · F fullscreen';
 function show(view){
   page=view;
   const panel=$('panel');
@@ -752,7 +752,7 @@ function press(code){
     return;
   }
   if(mode==='play'&&code==='KeyM'){run.masked=!run.masked;if(run.masked)unlock('mask');sound('mask');return;}
-  if(mode==='play'&&!run.grapple&&(code==='ArrowDown'||code==='KeyS'))tryDrop();
+  if(mode==='play'&&!run.jumps&&!run.grapple&&(code==='ArrowDown'||code==='KeyS'))tryDrop();
   if(!['play','loading'].includes(mode)&&menuKey(code))return;
   if(mode!=='play'||run.countdown>0||run.crowBurst)return;
   const horizontal=['ArrowLeft','KeyA'].includes(code)?-1:['ArrowRight','KeyD'].includes(code)?1:0;
@@ -763,7 +763,7 @@ function press(code){
     run.lastDirection[name]=run.time;
   }
   if(code==='Space'||code==='ArrowUp'&&!run.grapple){
-    if(code==='Space'||!findLadder(run,-1))jump(code);
+    if(code==='Space'||(atFacade(run)&&!findLadder(run,-1)))jump(code);
   }
   if(code==='KeyB'&&(run.ammo>0||onMoon(run)))run.charge=run.time;
   if(code==='KeyV')swing('punch');
@@ -841,7 +841,14 @@ function tryDrop(){
   r.downTap=now;
   r.dropCandidate=r.surface&&['roof','tower','escape'].includes(r.surface.kind)?r.surface:null;
 }
+function atFacade(r){
+  return r.y===street&&!r.jumps&&!depth(r)&&r.buildings.some(b=>b.bottom===street&&r.x>=b.x&&r.x<=b.x+b.w);
+}
+function depth(actor){return actor.depth||0}
+function aligned(a,b){return Math.abs(depth(a)-depth(b))<=19}
 function jump(key){
+  if(run.slam)return;
+  run.knee=0;
   if(!run.grapple&&run.jumps>=jumpLimit())return;
   run.flip=0;
   if(run.grapple){
@@ -857,6 +864,7 @@ function jump(key){
     if(run.jumps>=4)unlock('noair');
   }else return;
   run.climbing=false;
+  run.comboJump=run.jumps>=2;
   queueCrowBurst(run,key);
   sound(run.flip>0?'flip':'jump');
 }
@@ -962,7 +970,7 @@ function startBoss(){
   const center=(left+right)*.5;
   r.x=clearStreetPosition(r.x,left+72,right-72);
   r.y=street;
-  r.vx=0;r.vy=0;r.jumps=0;r.flip=0;r.grapple=null;r.dropPlatform=null;r.surface=null;
+  r.slam=r.comboJump=false;r.depth=r.knee=r.holdDown=0;r.wave=null;r.vx=0;r.vy=0;r.jumps=0;r.flip=0;r.grapple=null;r.dropPlatform=null;r.surface=null;
   r.enemyShots.length=0;
   r.cam=left;r.camY=0;
   r.inv=Math.max(r.inv,.85);
@@ -1072,7 +1080,7 @@ function updateThrow(dt){
   cast.elapsed+=dt;
   if(!cast.released&&cast.elapsed>=.045){
     cast.released=true;
-    r.shots.push(aimCard(r,cast));
+    r.shots.push({...aimCard(r,cast),depth:depth(r)});
     sound(cast.charged?'charged':'card');
   }
   if(cast.elapsed>=.135)r.throwAnim=null;
@@ -1147,7 +1155,7 @@ function updateAttack(dt){
       const ahead=(enemy.x-run.x)*face;
       const strikeY=run.y-(attack.low?20:typeHeight(attack.type));
       const top=enemy.y-(enemy.kind.dog?34:72);
-      if(ahead>=-14&&ahead<weapon.range&&strikeY+10>=top&&strikeY-10<=enemy.y){const wasAlive=enemy.hp>0;strike(enemy,weapon.damage,'melee');if(wasAlive&&enemy.hp<=0){if(attack.type==='kick')unlock('kick');if(attack.type==='weapon'&&attack.weaponIndex===3)unlock('chain');}}
+      if(aligned(enemy,run)&&ahead>=-14&&ahead<weapon.range&&strikeY+10>=top&&strikeY-10<=enemy.y){const wasAlive=enemy.hp>0;strike(enemy,weapon.damage,'melee');if(wasAlive&&enemy.hp<=0){if(attack.type==='kick')unlock('kick');if(attack.type==='weapon'&&attack.weaponIndex===3)unlock('chain');}}
     }
     for(const o of run.platforms){
       const ahead=(o.x+o.w/2-run.x)*face;
@@ -1389,11 +1397,26 @@ function move(dt){
   if(r.crowBurst||r.flagPose&&onMoon(r))return;
   const direction=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'));
   const down=keys.has('ArrowDown')||keys.has('KeyS'), up=keys.has('ArrowUp')||keys.has('KeyW');
-  const ladder=r.dropPlatform?null:up?findLadder(r,-1):down?findLadder(r,1):null;
+  r.depthWalk=false;
+  if(r.grapple||r.climbing){r.depth=0;r.comboJump=false;}
+  r.holdDown=down&&r.comboJump&&r.jumps>=2?(r.holdDown||0)+dt:0;
+  if(r.holdDown>=.075&&!r.slam){
+    r.slam=true;r.flip=0;r.attack=null;r.throwAnim=null;r.dropPlatform=null;
+  }
+  if(r.slam){r.crowBurstHold=null;r.vx=0;r.vy=1050;r.grapple=null;}
+  const onRoad=r.y===street&&!r.jumps&&!r.grapple;
+  if(onRoad){
+    const before=depth(r);
+    r.depth=clamp(before+(Number(keys.has('ArrowDown'))-Number(up))*132*dt,0,46);
+    r.depthWalk=r.depth!==before;
+    r.step+=Math.abs(r.depth-before)/12;
+    if(before>0&&!r.depth&&keys.has('ArrowUp')&&atFacade(r)&&!findLadder(r,-1))jump('ArrowUp');
+  }
+  const ladder=r.slam||r.jumps||depth(r)||r.dropPlatform?null:up?findLadder(r,-1):down?findLadder(r,1):null;
   const underPipe=r.platforms.some(o=>o.kind==='pipe'&&r.x>o.x&&r.x<o.x+o.w&&r.y>street-32);
-  r.crawling=(down||underPipe)&&!ladder&&r.jumps===0&&!r.grapple;
+  r.crawling=((down&&(!onRoad||keys.has("KeyS")||depth(r)===46))||underPipe)&&!ladder&&r.jumps===0&&!r.grapple;
   r.climbing=Boolean(ladder&&!r.grapple);
-  r.moving=direction!==0;
+  r.moving=r.depthWalk||direction!==0;
   if(direction&&!r.attack)r.face=direction;
   if(r.grapple){
     moveOnRope(r,dt,direction,up,down);
@@ -1410,11 +1433,11 @@ function move(dt){
     r.step+=dt*9;
     return;
   }
-  const target=direction*(r.crawling?121:r.sprint===direction?450:282);
+  const target=r.slam?0:direction*(r.crawling?121:r.sprint===direction?450:282);
   const acceleration=r.jumps>0?1110:2050;
   r.vx+=clamp(target-r.vx,-acceleration*dt,acceleration*dt);
   const oldX=r.x,oldY=r.y;
-  const barrier=r.platforms.find(o=>o.kind==='pipe'&&r.y>o.y+10&&r.y<street-14&&oldX>=o.x-14&&oldX<=o.x+o.w+14);
+  const barrier=!r.slam&&r.platforms.find(o=>o.kind==='pipe'&&r.y>o.y+10&&r.y<street-14&&oldX>=o.x-14&&oldX<=o.x+o.w+14);
   const height=r.crawling?26:67;
   r.x=clamp(oldX+r.vx*dt,r.arena?r.arena.left+21:30,r.arena?r.arena.right-21:Infinity);
   for(const o of r.platforms){
@@ -1440,6 +1463,17 @@ function move(dt){
     if(r.x+12>o.x&&r.x-12<o.x+o.w&&oldY<=o.y+.8&&r.y>=o.y&&o.y<surface){surface=o.y;landedOn=o;}
   }
   if(r.y>=surface&&r.vy>=0){
+    if(landedOn)r.depth=0;
+    r.comboJump=false;r.holdDown=0;
+    if(r.slam){
+      r.slam=false;r.knee=r.time+.3;r.vx=0;
+      r.wave={x:r.x,y:surface+depth(r),start:r.time};
+      for(const e of [...activeEnemies()]){
+        if(e.hp>0&&Math.abs(e.y-surface)<=48&&Math.hypot(e.x-r.x,2*(depth(e)-depth(r)))<=135)
+          strike(e,95,'melee');
+      }
+      burst(r.x,surface+depth(r)-6,'#ffc457',22);sound('kick');
+    }
     r.y=surface;r.vy=0;r.jumps=0;r.flip=0;r.airTrick=0;r.surface=landedOn;
     if(surface<125)unlock('rooftop');
   }else{
@@ -1474,7 +1508,14 @@ function moveEnemy(enemy,dx,dt){
   if(r.arena)proposed=clamp(proposed,r.arena.left+width,r.arena.right-width);
   if(home)proposed=clamp(proposed,home.x+16,home.x+home.w-16);
   enemy.x=proposed;
-  enemy.moving=Math.abs(proposed-oldX)>.15;
+  const oldDepth=depth(enemy);
+  if(oldY===street&&!home&&Number.isFinite(enemy.bodyPhase??0)&&!enemy.freeze&&!enemy.paralyzed){
+    const goal=enemy.alert||enemy.boss||Math.abs(enemy.x-r.x)<320?depth(r):23+22*Math.sin(r.time+(enemy.bodyPhase||0));
+    enemy.depth=oldDepth+clamp(goal-oldDepth,-85*dt,85*dt);
+  }else if(home||oldY<street&&!enemy.vy)enemy.depth=0;
+  const verticalTravel=Math.abs(depth(enemy)-oldDepth);
+  enemy.travel+=verticalTravel;
+  enemy.moving=verticalTravel>.1||Math.abs(proposed-oldX)>.15;
   enemy.travel+=Math.abs(proposed-oldX);
   enemy.vy+=1120*dt;
   enemy.y+=enemy.vy*dt;
@@ -1533,7 +1574,7 @@ function updateBoss(enemy,dt){
   const surge=attacking?Math.sin(Math.PI*(1-clamp(attack.left/kind.strikeTime,0,1))):0;
   moveEnemy(enemy,attacking?attack.face*kind.lunge*(.68+surge*.65)*dt:0,dt);
   const forward=(r.x-enemy.x)*attack.face;
-  if(attacking&&!attack.hit&&forward>-28&&forward<kind.reach+13&&Math.abs(r.y-enemy.y)<(r.crawling?30:48)){
+  if(aligned(enemy,r)&&attacking&&!attack.hit&&forward>-28&&forward<kind.reach+13&&Math.abs(r.y-enemy.y)<(r.crawling?30:48)){
     attack.hit=true;
     damageX(kind.hit,enemy.x);
     burst(r.x,r.y-28,kind.color,8);
@@ -1568,7 +1609,7 @@ function fireEnemy(enemy,target=null,special=null){
   const weapon=special||enemy.kind.weapon||(enemy.boss?'bolt':'bullet');
   const speed=special?(weapon==='sovereign-javelin'?595:420):weapon==='knife'?345:weapon==='bolt'?390:425;
   enemy.shotPose=.33;
-  r.enemyShots.push({x,y,vx:aimX/length*speed,vy:aimY/length*speed,t:special?3.05:2.25,weapon,target,owner:enemy,travel:0,effect:enemy.boss?bossEffectIndex(enemy):null,sovereign:isSovereign(enemy),damage:special?sameSovereignDamage(enemy):enemy.boss?(enemy.kind.ranged??21):weapon==='knife'?11:13});
+  r.enemyShots.push({x,y,depth:depth(enemy),vx:aimX/length*speed,vy:aimY/length*speed,t:special?3.05:2.25,weapon,target,owner:enemy,travel:0,effect:enemy.boss?bossEffectIndex(enemy):null,sovereign:isSovereign(enemy),damage:special?sameSovereignDamage(enemy):enemy.boss?(enemy.kind.ranged??21):weapon==='knife'?11:13});
   burst(x,y,'#ffc668',5);
   sound('weapon');
 }
@@ -1588,7 +1629,7 @@ function updateEnemyShots(dt){
       burst(bullet.x,bullet.y,'#ffd374',5);bullet.t=0;
     }else if(hitsBird&&damageCrow(target,(bullet.damage??13)*(activeOrb(r)==='green'?1.3:1))||hitsGuard&&blockWithCrow(bullet.damage??13)){
       bullet.t=0;
-    }else if(Math.abs(bullet.x-r.x)<19+radius&&bullet.y+radius>=r.y-(r.crawling?32:76)&&bullet.y-radius<=r.y+3){
+    }else if(aligned(bullet,r)&&Math.abs(bullet.x-r.x)<19+radius&&bullet.y+radius>=r.y-(r.crawling?32:76)&&bullet.y-radius<=r.y+3){
       damageX(bullet.damage??13,r.x-Math.sign(bullet.vx||1)*24);bullet.t=0;
     }
     if(bullet.t===0&&bullet.effect!==null)r.fx.push({x:bullet.x,y:bullet.y,t:.48,blast:3,size:bullet.weapon==='sovereign-fire'?110:75,centered:true});
@@ -1786,11 +1827,11 @@ function background(camera){
   }
   if(run&&mode!=='menu'&&mode!=='credits'){
     ctx.save();ctx.translate(0,-run.camY);
-    box(0,street+1,W,14,'#382d51',null);
+    box(0,street+1,W,59,'#382d51',null);
     line('#ac85d4',2,[0,street],[W,street]);
     for(let i=0;i<18;i++){
       const x=i*61-camera%61;
-      line('#674a79',1,[x,street+14],[x+9,street+1]);
+      line('#674a79',1,[x-10,street+59],[x+9,street+1]);
     }
     ctx.restore();
   }
@@ -2189,6 +2230,15 @@ function drawHangingSprite(image,frames,index,height,[gripX,gripY]){
   ctx.drawImage(image,x,y,w,h,-width*gripX,-height*gripY,width,height);
 }
 function drawPlayer(r){
+  if((r.slam||r.knee>r.time)&&poundArt.naturalWidth){
+    ctx.save();ctx.translate(r.x,r.y);ctx.scale(r.face,1);
+    if(r.slam){
+      ctx.drawImage(poundArt,790,600,310,654,-32,-141,64,135);
+      ctx.translate(0,-25);ctx.rotate(r.time*18);
+      ctx.drawImage(poundArt,123,65,340,455,-22,-25,44,50);
+    }else ctx.drawImage(poundArt,698,65,500,475,-32,-58,64,60);
+    ctx.restore();return;
+  }
   if(drawCrowBurstPose(r))return;
   if(drawMoonFlagPose(r))return;
   if(avatarPose(r))return;
@@ -2232,7 +2282,7 @@ function drawPlayer(r){
   }else if(r.jumps>0){
     alt=7;mask=15;fallback=3;height=76;
     rotation=airLean(r);
-  }else if(Math.abs(r.vx)>15){
+  }else if(r.depthWalk||Math.abs(r.vx)>15){
     const gait=playerGait(r);
     frame=gait.frame;
     mask=[1,2,3,2][frame];
@@ -2245,7 +2295,7 @@ function drawPlayer(r){
   if(r.inv>0&&!r.respawn&&Math.floor(clock*22)%2)ctx.globalAlpha=.5;
   rotatePlayerPose(rotation);
   if(attack?.type==='weapon'&&attack.weaponIndex===3)ctx.rotate(weaponStroke(attack).reach*.075);
-  const idle=!cast&&!attack&&!climbing&&!r.jumps&&!r.grapple&&Math.abs(r.vx)<15;
+  const idle=!r.depthWalk&&!cast&&!attack&&!climbing&&!r.jumps&&!r.grapple&&Math.abs(r.vx)<15;
   if(idle){
     const breath=Math.sin(clock*3.1);
     ctx.scale(1-breath*.008,1+breath*.019);
@@ -2312,7 +2362,14 @@ function render(){
   for(const o of r.platforms)obstacle(o);
   for(const o of r.platforms)drawLadder(o);
   drawSurvivalStop(r);
-  for(const e of activeEnemies()){drawEnemy(e);drawSovereignShock(e);}
+  const actors=[...activeEnemies()].sort((a,b)=>depth(a)-depth(b));
+  function drawAtDepth(e){
+    ctx.save();ctx.translate(0,depth(e));
+    if(e.y===street){ctx.fillStyle='#110c24aa';ctx.beginPath();ctx.ellipse(e.x,e.y,22,5,0,0,7);ctx.fill();}
+    if(e!==r){drawEnemy(e);drawSovereignShock(e);}
+    ctx.restore();
+  }
+  for(const e of actors)if(depth(e)<=depth(r))drawAtDepth(e);
   if(r.arena){
     const {left,right}=r.arena;
     for(const x of [left+10,right-10]){
@@ -2368,7 +2425,15 @@ function render(){
     ctx.beginPath();ctx.ellipse(r.x,r.y-34,32,26,turn,0,1.75);ctx.stroke();
     ctx.restore();
   }
-  drawPlayerAura(r);
+  if(r.wave&&r.time-r.wave.start<.4&&poundArt.naturalWidth){
+    const t=(r.time-r.wave.start)/.4,w=110+195*Math.sqrt(t);
+    ctx.save();ctx.globalAlpha=1-t*t;
+    ctx.drawImage(poundArt,0,740,644,365,r.wave.x-w/2,r.wave.y-59,w,87);
+    ctx.restore();
+  }
+  drawAtDepth(r);
+  ctx.save();ctx.translate(0,depth(r));drawPlayerAura(r);ctx.restore();
+  for(const e of actors)if(depth(e)>depth(r))drawAtDepth(e);
   ctx.restore();
   const birds=liveCrows();
   const shielding=r.crowGuard&&availableShieldCrows(r).length>0;
@@ -2394,7 +2459,7 @@ function render(){
   }
   for(const b of r.enemyShots){
     ctx.save();
-    ctx.translate(b.x,b.y);
+    ctx.translate(b.x,b.y+depth(b));
     ctx.rotate(Math.atan2(b.vy,b.vx));
     if(drawSovereignProjectile(b)){
       // Specialized fire and lightning shots are drawn in their travel direction.
@@ -2411,8 +2476,8 @@ function render(){
   }
   for(const s of r.shots){
     const color=s.charged?decks[s.deck??profile.deck].color:'#e1ddff';
-    line(color,s.charged?5:2,[s.x-s.vx*.045,s.y-(s.vy||0)*.045],[s.x,s.y]);
-    ctx.save();ctx.translate(s.x,s.y);ctx.rotate(clock*25);
+    line(color,s.charged?5:2,[s.x-s.vx*.045,s.y+depth(s)-(s.vy||0)*.045],[s.x,s.y+depth(s)]);
+    ctx.save();ctx.translate(s.x,s.y+depth(s));ctx.rotate(clock*25);
     box(-8,-5,16,10,color);label('♠',-4,3,'#18102a',9);
     ctx.restore();
   }
@@ -2446,7 +2511,9 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 tuneFinalChapter();
+const poundArt=new Image();
 const assetLoads=[
+  ()=>preload(poundArt,"pound.png"),
   ...polishLoads(),...survivalLoads(),...refinementLoads(),
   () => preload(crowBurstArt,crowBurstAsset),
   () => preload(titleArt,titleArtPath),

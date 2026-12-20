@@ -36,7 +36,7 @@ function updateCardProjectile(shot,dt){
   for(let i=0;i<steps;i++){
     const oldY=shot.y;
     shot.x+=shot.vx*dt/steps;shot.y+=(shot.vy||0)*dt/steps;
-    const target=activeEnemies().find(e=>e.hp>0&&Math.abs(e.x-shot.x)<(e.boss?35:26)&&shot.y<=e.y&&shot.y>=e.y-bodyHeight(e));
+    const target=activeEnemies().find(e=>aligned(e,shot)&&e.hp>0&&Math.abs(e.x-shot.x)<(e.boss?35:26)&&shot.y<=e.y&&shot.y>=e.y-bodyHeight(e));
     const crate=run.platforms.find(o=>o!==shot.launchSurface&&o.kind==='crate'&&o.hp>0&&shot.x>o.x&&shot.x<o.x+o.w&&shot.y>=o.y+(shot.vy>0?0:-7)&&shot.y<(o.baseY??street));
     if(target||crate||oldY<=street&&shot.y>street){
       if(crate)breakCrate(crate,shot.charged?50:26);
