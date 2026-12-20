@@ -1,4 +1,4 @@
-const SURVIVAL_LENGTH=6000, SURVIVAL_ROUNDS=12;
+const SURVIVAL_LENGTH=300*12, SURVIVAL_ROUNDS=12;
 const blastArt=new Image();
 const survivalLoads=()=>[()=>preload(blastArt,blastAsset)];
 
@@ -46,7 +46,7 @@ function startSurvival(){
   pendingSurvival=false;
   play();
   run.survival={wave:0,next:run.time,hazards:[]};
-  run.notice={text:'Survival · 500 m arena',t:2.6};
+  run.notice={text:'Survival · '+SURVIVAL_LENGTH/12+' m arena',t:2.6};
 }
 function survivalBounds(r){
   if(!r.survival)return;
@@ -56,20 +56,21 @@ function survivalBounds(r){
 function spawnSurvivalWave(r,number){
   const pool=chapters.flatMap(chapterOpponents), final=number===SURVIVAL_ROUNDS;
   const bossList=final?pool:pool.slice(Math.max(0,number-4)*2,Math.max(0,number-4)*2+Math.max(0,number-3));
-  const regulars=final?0:Math.max(8+number,4+number*2);
-  const sectors=6;
-  const width=SURVIVAL_LENGTH/sectors;
+  const regulars=final?0:Math.ceil(1.25*Math.max(8+number,4+number*2));
+  const count=regulars+bossList.length;
+  const spacing=(SURVIVAL_LENGTH-460)/Math.max(1,count-1);
   function spawnX(i){
-    const sector=(i+number-1)%sectors;
-    const x=135+sector*width+230+((Math.floor(i/sectors)*283+number*115)%(width-460));
+    const x=135+230+((i+number-1)%count)*spacing;
     return clearStreetPosition(x,x-120,x+120);
   }
+  const occupiedRoofs=new Set();
   for(let i=0;i<regulars;i++){
     const base=i%3===0?foes[i%foes.length]:chapters[(i+number)%chapters.length].enemy;
     const x=spawnX(i);
     const section=Math.floor(x/760);
     if(!r.loadedSections.has(section)){build(section);r.loadedSections.add(section);}
-    const roof=i%3===1?r.platforms.find(o=>o.kind==='roof'&&o.tier===3&&Math.floor(o.x/760)===section):null;
+    const roof=i%3===1?r.platforms.find(o=>o.kind==='roof'&&o.tier===3&&!occupiedRoofs.has(o)&&o.x+o.w*.57>=135&&o.x+o.w*.57<=135+SURVIVAL_LENGTH&&Math.floor(o.x/760)===section):null;
+    if(roof)occupiedRoofs.add(roof);
     const fighter=makeEnemy(base,roof?roof.x+roof.w*.57:x,Boolean(base.gun),roof);
     fighter.hp=fighter.maxHp=Math.round(base.hp*(1+number*.065));
     fighter.alert=Infinity;
@@ -159,4 +160,11 @@ function survivalStatus(r){
   const target=left.reduce((best,e)=>!best||Math.abs(e.x-r.x)<Math.abs(best.x-r.x)?e:best,null);
   const guide=target&&Math.abs(target.x-r.x)>440?' · '+(target.x<r.x?'←':'→')+' '+Math.round(Math.abs(target.x-r.x)/12)+' m':'';
   return 'Wave '+Math.max(1,s.wave)+' / '+SURVIVAL_ROUNDS+' · '+left.length+' left'+guide+' · '+meters;
+}
+
+function survivalResultTime(r){
+  const seconds=r.survival?.completedAt;
+  if(!Number.isFinite(seconds))return '';
+  const parts=[seconds/3600,seconds/60%60,seconds%60];
+  return '<p>Time '+parts.map(n=>String(Math.floor(n)).padStart(2,'0')).join(':')+'</p>';
 }

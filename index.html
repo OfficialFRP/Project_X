@@ -218,7 +218,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="polish-art.js"></script>
 <script src="polish.js?v=speaker-portraits"></script>
 <script src="survival-art.js"></script>
-<script src="survival.js?v=king-flock"></script>
+<script src="survival.js?v=300m-1"></script>
 <script src="refinement-art.js"></script>
 <script src="refinement.js?v=king-flock"></script>
 <script src="pacing.js?v=grip"></script>
@@ -500,7 +500,7 @@ function show(view){
     panel.innerHTML='<h2>Paused</h2>'+avatarPicker()+'<nav><button data-go="resume" class="primary">Resume</button><button data-go="pause-shop">Shop & Skins</button><button data-go="end">End Run</button><button data-go="crow-auto">Crow auto-attack '+(profile.crowAuto?'On':'Off')+' </button></nav>';
   } else if(view==='result'){
     mode='result';
-    panel.innerHTML='<p class="tag">'+(run.story?'Story Mode · '+chapters[run.story.index].title:run.survival?'Survival · Wave '+run.survival.wave+' / '+SURVIVAL_ROUNDS:'Free Run')+'</p><h2>'+run.reason+'</h2><p>'+run.distance+' m · '+run.defeated+' defeated · '+run.bossDefeated+' mini-bosses · $'+run.cash+' banked</p><nav><button class="primary" data-go="retry">Run Again</button><button data-go="menu">Main Menu</button><button data-go="shop">Shop</button></nav>';
+    panel.innerHTML='<p class="tag">'+(run.story?'Story Mode · '+chapters[run.story.index].title:run.survival?'Survival · Wave '+run.survival.wave+' / '+SURVIVAL_ROUNDS:'Free Run')+'</p><h2>'+run.reason+'</h2>'+survivalResultTime(run)+'<p>'+run.distance+' m · '+run.defeated+' defeated · '+run.bossDefeated+' mini-bosses · $'+run.cash+' banked</p><nav><button class="primary" data-go="retry">Run Again</button><button data-go="menu">Main Menu</button><button data-go="shop">Shop</button></nav>';
   }
 }
 function closeCredits(){
