@@ -220,7 +220,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="survival-art.js"></script>
 <script src="survival.js?v=300m-1"></script>
 <script src="refinement-art.js"></script>
-<script src="refinement.js?v=depth1"></script>
+<script src="refinement.js?v=street2"></script>
 <script src="pacing.js?v=grip"></script>
 <script src="sovereign-fx.js?v=morrow"></script>
 <script src="crow-burst-art.js"></script>
@@ -444,7 +444,7 @@ function playAudio(){
     }
   }
 }
-const controls='← → or A/D move · ↑ ↓ street depth · ↑ at building / Space jump · hold ↓ after jump 2+ to slam · ↑ at ladder climb · S or ↓ at front edge crouch · ↓↓ drop · G grapple two tiers up · Double-tap direction to sprint · B card (hold to charge) · T cycle owned decks · V punch · C kick · X weapon · Z tap swoop / hold block / double tap dive bomb · Hold Z + hold second or later jump 0.5s for crow burst · Shift tap fire crow / hold and release crow rain · 1–4 equip / stow weapons · 5–8 decks · M mask · H cycle orbs · N use orb · E end run · P pause · F fullscreen';
+const controls='← → or A/D move · ↑ ↓ street depth · ↑ at building / Space jump · hold ↓ after jump 2+ to slam · release ↓ to move · jump from back edge or grapple for roofs · ↑ at ladder climb · S or ↓ at front edge crouch · ↓↓ drop · G grapple two tiers up · Double-tap direction to sprint · B card (hold to charge) · T cycle owned decks · V punch · C kick · X weapon · Z tap swoop / hold block / double tap dive bomb · Hold Z + hold second or later jump 0.5s for crow burst · Shift tap fire crow / hold and release crow rain · 1–4 equip / stow weapons · 5–8 decks · M mask · H cycle orbs · N use orb · E end run · P pause · F fullscreen';
 function show(view){
   page=view;
   const panel=$('panel');
@@ -751,6 +751,7 @@ function press(code){
     else if(mode!=='loading'&&page!=='menu'){pendingChapter=null;show(page==='result'&&run?.story?'story':'menu');}
     return;
   }
+  if(mode==='play'&&run.kneeHeld&&!['KeyP','KeyE'].includes(code))return;
   if(mode==='play'&&code==='KeyM'){run.masked=!run.masked;if(run.masked)unlock('mask');sound('mask');return;}
   if(mode==='play'&&!run.jumps&&!run.grapple&&(code==='ArrowDown'||code==='KeyS'))tryDrop();
   if(!['play','loading'].includes(mode)&&menuKey(code))return;
@@ -845,9 +846,23 @@ function atFacade(r){
   return r.y===street&&!r.jumps&&!depth(r)&&r.buildings.some(b=>b.bottom===street&&r.x>=b.x&&r.x<=b.x+b.w);
 }
 function depth(actor){return actor.depth||0}
+function roadProp(o){
+  return (o.baseY??street)===street&&['crate','dumpster','pipe'].includes(o.kind);
+}
+function inLane(actor,o){
+  return !roadProp(o)||Math.abs(depth(actor)-depth(o))<=9;
+}
+function roadStep(actor,next,width){
+  const prev=depth(actor);
+  for(const o of run.platforms){
+    if(!roadProp(o)||o.hp<=0||actor.x<=o.x-width||actor.x>=o.x+o.w+width)continue;
+    if(Math.abs(next-depth(o))<=9&&Math.abs(prev-depth(o))>9)return prev;
+  }
+  return next;
+}
 function aligned(a,b){return Math.abs(depth(a)-depth(b))<=19}
 function jump(key){
-  if(run.slam)return;
+  if(run.slam||run.kneeHeld)return;
   run.knee=0;
   if(!run.grapple&&run.jumps>=jumpLimit())return;
   run.flip=0;
@@ -870,6 +885,7 @@ function jump(key){
 }
 function release(code, cancelled=false){
   keys.delete(code);
+  if(run&&code==='ArrowDown'&&run.kneeHeld){run.kneeHeld=false;run.knee=0;}
   if(run?.crowBurstHold&&(code==='KeyZ'||code===run.crowBurstHold.key))run.crowBurstHold=null;
   if(mode==='play'&&run?.crowBurst){
     if(code==='KeyZ')cancelCrowBurst(run);
@@ -932,10 +948,10 @@ function build(section){
     {x:center,y:top.y-98,wire:true,tier:6});
   run.platforms.push({x:plant.x+plant.w-88,y:plant.y-29,w:59,kind:'hvac',baseY:plant.y});
   run.platforms.push({x:top.x+top.w-79,y:top.y-34,w:62,kind:'electrical',baseY:top.y});
-  run.platforms.push({x:base+rand(140,180),y:street-44,w:56,kind:'crate',hp:26});
-  if(!run.story?.soloFinal)run.platforms.push({x:base+rand(655,672),y:street-55,w:75,kind:'dumpster'});
+  run.platforms.push({x:base+rand(140,180),depth:section%2?29:17,y:street-44,w:56,kind:'crate',hp:26});
+  if(!run.story?.soloFinal)run.platforms.push({x:base+rand(655,672),depth:section%2?18:30,y:street-55,w:75,kind:'dumpster'});
   if(run.story){
-    run.platforms.push({x:base+78,y:street-56,w:59,kind:'crate',chapterProp:true,hp:32});
+    run.platforms.push({x:base+458,depth:23,y:street-56,w:59,kind:'crate',chapterProp:true,hp:32});
     run.platforms.push({x:upper.x+upper.w-105,y:upper.y-35,w:56,kind:'crate',chapterProp:true,hp:30,baseY:upper.y});
   }
   spawnLoot(upper.x+upper.w*.64,upper.y,section%3===0?'bills':'cards');
@@ -970,7 +986,7 @@ function startBoss(){
   const center=(left+right)*.5;
   r.x=clearStreetPosition(r.x,left+72,right-72);
   r.y=street;
-  r.slam=r.comboJump=false;r.depth=r.knee=r.holdDown=0;r.wave=null;r.vx=0;r.vy=0;r.jumps=0;r.flip=0;r.grapple=null;r.dropPlatform=null;r.surface=null;
+  r.kneeHeld=r.slam=r.comboJump=false;r.depth=r.knee=r.holdDown=0;r.wave=null;r.vx=0;r.vy=0;r.jumps=0;r.flip=0;r.grapple=null;r.dropPlatform=null;r.surface=null;
   r.enemyShots.length=0;
   r.cam=left;r.camY=0;
   r.inv=Math.max(r.inv,.85);
@@ -1159,7 +1175,7 @@ function updateAttack(dt){
     }
     for(const o of run.platforms){
       const ahead=(o.x+o.w/2-run.x)*face;
-      if(o.kind==='crate'&&ahead>=0&&ahead<weapon.range+22&&Math.abs(o.y-run.y)<60)breakCrate(o,weapon.damage);
+      if(inLane(run,o)&&o.kind==='crate'&&ahead>=0&&ahead<weapon.range+22&&Math.abs(o.y-run.y)<60)breakCrate(o,weapon.damage);
     }
     sound(attack.type);
   }
@@ -1194,11 +1210,13 @@ function nearestGrappleAnchor(r){
   return nearest;
 }
 function grapple(){
+  if(run.kneeHeld||run.slam)return;
   if(run.grapple){detachGrapple();return;}
   const r=run, anchor=nearestGrappleAnchor(r);
   if(!anchor)return;
   const vertical=Math.abs(r.vx)<32&&Math.abs(anchor.x-r.x)<14;
   const distance=Math.hypot(anchor.x-r.x,anchor.y-(r.y-64));
+  r.depth=0;
   r.grapple={...anchor,length:Math.max(12,distance-(vertical?0:18)),vertical,hookAngle:Math.atan2(anchor.y-(r.y-64),anchor.x-r.x)};
   if(vertical){
     r.vy=-222;
@@ -1398,6 +1416,12 @@ function move(dt){
   const direction=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'));
   const down=keys.has('ArrowDown')||keys.has('KeyS'), up=keys.has('ArrowUp')||keys.has('KeyW');
   r.depthWalk=false;
+  if(r.kneeHeld){
+    if(keys.has('ArrowDown')&&(!r.surface||r.platforms.includes(r.surface)&&!(r.surface.hp<=0))){
+      r.vx=r.vy=0;r.moving=r.crawling=false;return;
+    }
+    r.kneeHeld=false;r.knee=0;
+  }
   if(r.grapple||r.climbing){r.depth=0;r.comboJump=false;}
   r.holdDown=down&&r.comboJump&&r.jumps>=2?(r.holdDown||0)+dt:0;
   if(r.holdDown>=.075&&!r.slam){
@@ -1407,13 +1431,13 @@ function move(dt){
   const onRoad=r.y===street&&!r.jumps&&!r.grapple;
   if(onRoad){
     const before=depth(r);
-    r.depth=clamp(before+(Number(keys.has('ArrowDown'))-Number(up))*132*dt,0,46);
+    r.depth=roadStep(r,clamp(before+(Number(keys.has('ArrowDown'))-Number(up))*132*dt,0,46),14);
     r.depthWalk=r.depth!==before;
     r.step+=Math.abs(r.depth-before)/12;
     if(before>0&&!r.depth&&keys.has('ArrowUp')&&atFacade(r)&&!findLadder(r,-1))jump('ArrowUp');
   }
   const ladder=r.slam||r.jumps||depth(r)||r.dropPlatform?null:up?findLadder(r,-1):down?findLadder(r,1):null;
-  const underPipe=r.platforms.some(o=>o.kind==='pipe'&&r.x>o.x&&r.x<o.x+o.w&&r.y>street-32);
+  const underPipe=r.platforms.some(o=>inLane(r,o)&&o.kind==='pipe'&&r.x>o.x&&r.x<o.x+o.w&&r.y>street-32);
   r.crawling=((down&&(!onRoad||keys.has("KeyS")||depth(r)===46))||underPipe)&&!ladder&&r.jumps===0&&!r.grapple;
   r.climbing=Boolean(ladder&&!r.grapple);
   r.moving=r.depthWalk||direction!==0;
@@ -1437,10 +1461,11 @@ function move(dt){
   const acceleration=r.jumps>0?1110:2050;
   r.vx+=clamp(target-r.vx,-acceleration*dt,acceleration*dt);
   const oldX=r.x,oldY=r.y;
-  const barrier=!r.slam&&r.platforms.find(o=>o.kind==='pipe'&&r.y>o.y+10&&r.y<street-14&&oldX>=o.x-14&&oldX<=o.x+o.w+14);
+  const barrier=!r.slam&&r.platforms.find(o=>inLane(r,o)&&o.kind==='pipe'&&r.y>o.y+10&&r.y<street-14&&oldX>=o.x-14&&oldX<=o.x+o.w+14);
   const height=r.crawling?26:67;
   r.x=clamp(oldX+r.vx*dt,r.arena?r.arena.left+21:30,r.arena?r.arena.right-21:Infinity);
   for(const o of r.platforms){
+    if(!inLane(r,o)||depth(r)>0&&!roadProp(o))continue;
     if(['crate','dumpster','hvac','electrical'].includes(o.kind)&&o.hp!==0&&!(o.hp<0)&&oldY>o.y+3&&oldY<=(o.baseY??street)+4&&r.x+14>o.x&&r.x-14<o.x+o.w){
       if(direction>0&&oldX<=o.x)r.x=o.x-14;
       if(direction<0&&oldX>=o.x+o.w)r.x=o.x+o.w+14;
@@ -1459,14 +1484,15 @@ function move(dt){
   r.y+=r.vy*dt;
   let surface=street, landedOn=null;
   for(const o of r.platforms){
+    if(roadProp(o)?!inLane(r,o):depth(r)>0)continue;
     if(o.skySection!==undefined&&!canReachSky()||o.hp<=0||o===barrier||o===r.dropPlatform||o.kind==='pipe'&&r.crawling)continue;
     if(r.x+12>o.x&&r.x-12<o.x+o.w&&oldY<=o.y+.8&&r.y>=o.y&&o.y<surface){surface=o.y;landedOn=o;}
   }
   if(r.y>=surface&&r.vy>=0){
-    if(landedOn)r.depth=0;
+    if(landedOn)r.depth=depth(landedOn);
     r.comboJump=false;r.holdDown=0;
     if(r.slam){
-      r.slam=false;r.knee=r.time+.3;r.vx=0;
+      r.slam=false;r.kneeHeld=keys.has('ArrowDown');r.knee=r.time+.3;r.crawling=false;r.vx=0;
       r.wave={x:r.x,y:surface+depth(r),start:r.time};
       for(const e of [...activeEnemies()]){
         if(e.hp>0&&Math.abs(e.y-surface)<=48&&Math.hypot(e.x-r.x,2*(depth(e)-depth(r)))<=135)
@@ -1500,7 +1526,7 @@ function moveEnemy(enemy,dx,dt){
   const home=enemy.home;
   let proposed=clamp(oldX+dx,r.arena?r.arena.left+28:home?home.x+16:25,r.arena?r.arena.right-28:home?home.x+home.w-16:Infinity);
   for(const o of r.platforms){
-    if(!isSolid(o)||oldY<=o.y+1||oldY>(o.baseY??street)+3||proposed+width<=o.x||proposed-width>=o.x+o.w)continue;
+    if(!inLane(enemy,o)||!isSolid(o)||oldY<=o.y+1||oldY>(o.baseY??street)+3||proposed+width<=o.x||proposed-width>=o.x+o.w)continue;
     if(dx>0&&oldX<=o.x+o.w/2)proposed=o.x-width;
     else if(dx<0&&oldX>=o.x+o.w/2)proposed=o.x+o.w+width;
     if(dx!==0&&enemy.vy===0)enemy.vy=enemy.boss?-Math.max(460,Math.sqrt(2240*(oldY-o.y+24))):-390;
@@ -1511,8 +1537,8 @@ function moveEnemy(enemy,dx,dt){
   const oldDepth=depth(enemy);
   if(oldY===street&&!home&&Number.isFinite(enemy.bodyPhase??0)&&!enemy.freeze&&!enemy.paralyzed){
     const goal=enemy.alert||enemy.boss||Math.abs(enemy.x-r.x)<320?depth(r):23+22*Math.sin(r.time+(enemy.bodyPhase||0));
-    enemy.depth=oldDepth+clamp(goal-oldDepth,-85*dt,85*dt);
-  }else if(home||oldY<street&&!enemy.vy)enemy.depth=0;
+    enemy.depth=roadStep(enemy,oldDepth+clamp(goal-oldDepth,-85*dt,85*dt),width);
+  }else if(home)enemy.depth=0;
   const verticalTravel=Math.abs(depth(enemy)-oldDepth);
   enemy.travel+=verticalTravel;
   enemy.moving=verticalTravel>.1||Math.abs(proposed-oldX)>.15;
@@ -1521,9 +1547,9 @@ function moveEnemy(enemy,dx,dt){
   enemy.y+=enemy.vy*dt;
   let ground=home?.y??street;
   if(enemy.vy>=0)for(const o of r.platforms){
-    if((isSolid(o)||enemy.boss&&!enemy.dropDown&&['roof','escape','tower'].includes(o.kind))&&enemy.x+width>o.x&&enemy.x-width<o.x+o.w&&oldY<=o.y+.8&&enemy.y>=o.y)ground=Math.min(ground,o.y);
+    if(inLane(enemy,o)&&(isSolid(o)||enemy.boss&&!enemy.dropDown&&['roof','escape','tower'].includes(o.kind))&&enemy.x+width>o.x&&enemy.x-width<o.x+o.w&&oldY<=o.y+.8&&enemy.y>=o.y)ground=Math.min(ground,o.y);
   }
-  if(enemy.y>=ground&&enemy.vy>=0){enemy.y=ground;enemy.vy=0;enemy.dropDown=false;}
+  if(enemy.y>=ground&&enemy.vy>=0){if(ground<street&&!r.platforms.some(o=>roadProp(o)&&o.y===ground&&inLane(enemy,o)&&enemy.x>o.x-width&&enemy.x<o.x+o.w+width))enemy.depth=0;enemy.y=ground;enemy.vy=0;enemy.dropDown=false;}
 }
 function updateBoss(enemy,dt){
   const r=run, kind=enemy.kind;
@@ -1621,7 +1647,7 @@ function updateEnemyShots(dt){
     bullet.t-=dt;
     bullet.travel=(bullet.travel||0)+Math.hypot(bullet.vx,bullet.vy)*dt;
     const radius=bullet.weapon==='sovereign-fire'?SOVEREIGN_FIRE_RADIUS:0;
-    const blocked=r.platforms.some(o=>isSolid(o)&&bullet.x+radius>o.x&&bullet.x-radius<o.x+o.w&&bullet.y+radius>=o.y&&bullet.y-radius<=(o.baseY??street));
+    const blocked=r.platforms.some(o=>inLane(bullet,o)&&isSolid(o)&&bullet.x+radius>o.x&&bullet.x-radius<o.x+o.w&&bullet.y+radius>=o.y&&bullet.y-radius<=(o.baseY??street));
     const target=bullet.target;
     const hitsBird=target?.hp>0&&Math.hypot(target.x-bullet.x,target.y-bullet.y)<24;
     const hitsGuard=r.crowGuard&&Math.sign(bullet.vx)===-r.face&&Math.abs(bullet.x-(r.x+r.face*39))<24&&Math.abs(bullet.y-(r.y-46))<39;
@@ -1644,7 +1670,7 @@ function respawnX(){
   if(r.lives===0){finish('X is down');return;}
   const x=clearStreetPosition(r.cam+57,r.cam+27,r.cam+140);
   const perch=r.platforms.filter(o=>['roof','tower','escape'].includes(o.kind)&&x>o.x+10&&x<o.x+o.w-10&&o.y>r.camY+85).sort((a,b)=>Math.abs(a.y-r.y)-Math.abs(b.y-r.y))[0];
-  Object.assign(r,{x,y:perch?.y??Math.min(street,r.camY+H-45),vx:0,vy:0,hp:MAX_HEALTH,reserve:0,trail:[],inv:3,respawn:3,grapple:null,dropPlatform:null,surface:perch||null,
+  Object.assign(r,{depth:0,kneeHeld:false,knee:0,slam:false,comboJump:false,x,y:perch?.y??Math.min(street,r.camY+H-45),vx:0,vy:0,hp:MAX_HEALTH,reserve:0,trail:[],inv:3,respawn:3,grapple:null,dropPlatform:null,surface:perch||null,
     jumps:0,flip:0,airTrick:0,crawling:false,climbing:false,attack:null,charge:null,throwAnim:null,pendingCards:[],crowHold:null,crowGuard:false});
   r.enemyShots.length=0;
   keys.clear();
@@ -1795,6 +1821,60 @@ function line(color,width,...points){
 function label(value,x,y,color='#fff',size=14){
   ctx.fillStyle=color;ctx.font='800 '+size+'px system-ui';ctx.fillText(value,x,y);
 }
+function roadAccent(){
+  return run.story?chapters[run.story.index].color:run.survival?'#ff9867':'#ae90ff';
+}
+function streetArt(camera){
+  const tint=roadAccent(),y=street,zone=run.story?.index??0;
+  ctx.save();
+  const pavement=ctx.createLinearGradient(0,y,0,H);
+  pavement.addColorStop(0,'#101021');pavement.addColorStop(.45,'#333047');pavement.addColorStop(1,'#131424');
+  ctx.fillStyle=pavement;ctx.fillRect(0,y,W,H-y);
+  ctx.globalAlpha=.17;ctx.fillStyle=tint;ctx.fillRect(0,y,W,H-y);
+  // Mirror a strip of the current district in the wet pavement.
+  const district=run.story&&storyBackgrounds[zone];
+  if(district?.naturalWidth){
+    ctx.save();ctx.translate(0,H);ctx.scale(1,-1);ctx.globalAlpha=.23;
+    const tile=W*1.65,scroll=(camera*.47)%tile;
+    for(let i=0;i<2;i++){
+      ctx.save();ctx.translate(i*tile-scroll,0);
+      if((Math.floor(camera*.47/tile)+i)%2){ctx.translate(tile,0);ctx.scale(-1,1);}
+      ctx.drawImage(district,0,district.naturalHeight*.48,district.naturalWidth,district.naturalHeight*.39,0,0,tile,H-y);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
+  for(const dy of [1,7,36,57]){
+    line('#111121af',2,[0,y+dy],[W,y+dy]);
+    line('#dedbff33',1,[0,y+dy+1],[W,y+dy+1]);
+  }
+  for(let n=Math.floor(camera/112)-1;n*112<camera+W+50;n++){
+    const x=Math.floor(n*112-camera),lean=(x-W/2)*.046;
+    line('#0b0a1b77',1,[x,y+8],[x+lean,y+57]);
+    box(x+1,y,109,5,'#29283d',null);
+    ctx.globalAlpha=.64;box(x+2,y,107,1,tint,null);
+    if((n+zone)%3===0){
+      box(x+24,y+2,43,2,tint,null);
+      for(let j=0;j<9;j++){
+        ctx.globalAlpha=.26-j*.025;
+        box(x+21+(j*13%17),y+9+j*5,35-(j*7%21),2,tint,null);
+      }
+    }
+    ctx.globalAlpha=1;
+    if((n+zone)%5===1){
+      box(x+32,y+40,46,13,'#141321','#605e74');
+      for(let k=0;k<8;k++)box(x+36+k*5,y+42,2,9,'#39394a',null);
+    }else if((n+zone)%2===0){
+      ctx.globalAlpha=.42;box(x+18,y+48,57,2,tint,null);ctx.globalAlpha=1;
+    }
+    for(let k=0;k<13;k++){
+      const seed=Math.abs(n*91+k*37);
+      box(x+seed%109,y+10+(seed*7)%44,1+seed%5,1,k%2?'#ffffff19':'#09071a44',null);
+    }
+  }
+  ctx.restore();
+}
 function background(camera){
   const gradient=ctx.createLinearGradient(0,0,0,H);
   gradient.addColorStop(0,'#171232');gradient.addColorStop(1,'#3c225c');
@@ -1827,12 +1907,7 @@ function background(camera){
   }
   if(run&&mode!=='menu'&&mode!=='credits'){
     ctx.save();ctx.translate(0,-run.camY);
-    box(0,street+1,W,59,'#382d51',null);
-    line('#ac85d4',2,[0,street],[W,street]);
-    for(let i=0;i<18;i++){
-      const x=i*61-camera%61;
-      line('#674a79',1,[x-10,street+59],[x+9,street+1]);
-    }
+    streetArt(camera);
     ctx.restore();
   }
 }
@@ -2230,7 +2305,7 @@ function drawHangingSprite(image,frames,index,height,[gripX,gripY]){
   ctx.drawImage(image,x,y,w,h,-width*gripX,-height*gripY,width,height);
 }
 function drawPlayer(r){
-  if((r.slam||r.knee>r.time)&&poundArt.naturalWidth){
+  if((r.slam||r.kneeHeld||r.knee>r.time)&&poundArt.naturalWidth){
     ctx.save();ctx.translate(r.x,r.y);ctx.scale(r.face,1);
     if(r.slam){
       ctx.drawImage(poundArt,790,600,310,654,-32,-141,64,135);
@@ -2359,12 +2434,20 @@ function render(){
   drawPoles(r);
   drawSkyAnchors(r);
   drawStoryHazards();
-  for(const o of r.platforms)obstacle(o);
+  for(const o of r.platforms)if(!roadProp(o))obstacle(o);
   for(const o of r.platforms)drawLadder(o);
   drawSurvivalStop(r);
-  const actors=[...activeEnemies()].sort((a,b)=>depth(a)-depth(b));
+  const props=r.platforms.filter(o=>roadProp(o)&&o.hp!==0&&o.x+o.w>r.cam-20&&o.x<r.cam+W+20);
+  const actors=[...props,...activeEnemies()].sort((a,b)=>depth(a)-depth(b));
   function drawAtDepth(e){
     ctx.save();ctx.translate(0,depth(e));
+    if(props.includes(e)){
+      ctx.fillStyle='#090b1ab0';
+      ctx.beginPath();ctx.ellipse(e.x+e.w*.5,street-1,e.w*.64,7,0,0,Math.PI*2);ctx.fill();
+      obstacle(e);
+      ctx.globalAlpha=.55;line(roadAccent(),1,[e.x+4,e.y+1],[e.x+e.w-4,e.y+1]);
+      ctx.restore();return;
+    }
     if(e.y===street){ctx.fillStyle='#110c24aa';ctx.beginPath();ctx.ellipse(e.x,e.y,22,5,0,0,7);ctx.fill();}
     if(e!==r){drawEnemy(e);drawSovereignShock(e);}
     ctx.restore();

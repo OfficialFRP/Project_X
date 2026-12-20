@@ -22,7 +22,7 @@ function aimCard(r,cast){
   const x=r.x,y=r.y-(cast.low?25:49);
   let target=null, nearest=1080;
   for(const e of activeEnemies()){
-    if(e.hp<=0)continue;
+    if(e.hp<=0||!aligned(r,e))continue;
     const distance=Math.hypot(e.x-x,e.y-bodyHeight(e)*.52-y);
     if(distance<nearest){nearest=distance;target=e;}
   }
@@ -37,7 +37,7 @@ function updateCardProjectile(shot,dt){
     const oldY=shot.y;
     shot.x+=shot.vx*dt/steps;shot.y+=(shot.vy||0)*dt/steps;
     const target=activeEnemies().find(e=>aligned(e,shot)&&e.hp>0&&Math.abs(e.x-shot.x)<(e.boss?35:26)&&shot.y<=e.y&&shot.y>=e.y-bodyHeight(e));
-    const crate=run.platforms.find(o=>o!==shot.launchSurface&&o.kind==='crate'&&o.hp>0&&shot.x>o.x&&shot.x<o.x+o.w&&shot.y>=o.y+(shot.vy>0?0:-7)&&shot.y<(o.baseY??street));
+    const crate=run.platforms.find(o=>inLane(shot,o)&&o!==shot.launchSurface&&o.kind==='crate'&&o.hp>0&&shot.x>o.x&&shot.x<o.x+o.w&&shot.y>=o.y+(shot.vy>0?0:-7)&&shot.y<(o.baseY??street));
     if(target||crate||oldY<=street&&shot.y>street){
       if(crate)breakCrate(crate,shot.charged?50:26);
       impact(shot,shot.x,shot.y,target);
