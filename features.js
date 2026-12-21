@@ -99,8 +99,44 @@ function paintSkinPreviews(){
   for(const canvas of $('panel').querySelectorAll('[data-skin-portrait]'))thumbnail(canvas,...skinSprite(Number(canvas.dataset.skinPortrait)));
 }
 let rosterEntries=[];
+(() => {
+  const panel=document.getElementById('panel');
+  const preview=document.createElement('canvas');
+  preview.width=preview.height=224;
+  preview.setAttribute('aria-hidden','true');
+  preview.style.cssText='position:fixed;pointer-events:none;z-index:99999;margin:0;width:min(200px,42vw,60vh);height:auto;aspect-ratio:1;box-sizing:border-box;background:radial-gradient(#392055,#100e20);border:1px solid #bf8aff;border-radius:14px;box-shadow:0 6px 24px #080313aa';
+  let current=null;
+  function hide(){
+    current=null;
+    preview.remove();
+  }
+  function follow(event){
+    const button=event.target.closest('[data-view-roster]');
+    if(!button||event.pointerType==='touch'||event.buttons)return hide();
+    if(current!==button){
+      hide();
+      const sprite=rosterSprite(Number(button.dataset.viewRoster));
+      if(!sprite?.[0]?.naturalWidth)return;
+      thumbnail(preview,...sprite);
+      (document.fullscreenElement||document.body).append(preview);
+      current=button;
+    }
+    const x=event.clientX,y=event.clientY,size=preview.offsetWidth;
+    const right=innerWidth-size-6;
+    preview.style.left=Math.max(6,x+16<=right?x+16:x-size-16)+'px';
+    preview.style.top=Math.max(6,Math.min(innerHeight-size-6,y-size/2))+'px';
+  }
+  panel.addEventListener('pointerover',follow);
+  panel.addEventListener('pointermove',follow);
+  for(const type of ['pointerout','pointercancel','pointerdown','click','keydown'])panel.addEventListener(type,hide,true);
+  window.addEventListener('scroll',hide,true);
+  window.addEventListener('blur',hide);
+  window.addEventListener('resize',hide);
+  new MutationObserver(hide).observe(panel,{childList:true});
+})();
 function rosterSprite(index){return namedSprite(rosterEntries[index]?.name);}
 function namedSprite(name){
+  if(name==='Archivist Marr'&&marrMotion.naturalWidth)return [marrMotion,[[0,0,209,205]],0];
   if(name===MORROW_NAME&&morrowSpriteArt.naturalWidth)return [morrowSpriteArt,morrowFrames,0];
   if(name==='The Red Sovereign')return [sovereignArt,sovereignFrames,0];
   const later=laterChapters.findIndex(c=>[c.enemy.name,c.mini,c.boss.name,c.demon].includes(name));
