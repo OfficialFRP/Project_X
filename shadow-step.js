@@ -7,7 +7,10 @@ function directionTap(r,dir){
   r.sprint=0;
   if(count===3){
     r.directionTap=null;r.sprint=dir;unlock('sprint');
-  }else r.directionTap={dir,count,until:r.time+stepWindow};
+  }else{
+    if(count===2)beginStep(r,horizontalStep(r,dir),false);
+    r.directionTap={dir,count,until:r.time+stepWindow};
+  }
 }
 function horizontalStep(r,dir){
   const p=!r.jumps&&r.surface?.tier?r.surface:null;
@@ -37,20 +40,17 @@ function cardAnchor(r){
   return best;
 }
 function beginStep(r,to,card){
-  if(!to||r.slam||r.kneeHeld||r.crowBurst||r.flagPose||r.time<(r.stepReady||0))return;
+  if(!to||r.slam||r.kneeHeld||r.crowBurst||r.flagPose||(card&&r.time<(r.stepReady||0)))return;
   r.directionTap=null;r.sprint=0;
-  const delay=card?.105:.045;
+  const delay=card ? .105 : 0;
   r.blink={x:r.x,y:r.y+depth(r)-37,to,card,start:r.time,delay};
   r.stepReady=r.time+.32;
   r.grapple=null;r.climbing=false;r.attack=null;r.vx=r.vy=r.flip=0;
   r.face=to.face;r.trail.length=0;
   sound('card');
+  if(!card)tickStep(r);
 }
 function tickStep(r){
-  if(r.directionTap&&r.time>r.directionTap.until){
-    const tap=r.directionTap;r.directionTap=null;
-    if(tap.count===2)beginStep(r,horizontalStep(r,tap.dir),false);
-  }
   const b=r.blink;
   if(!b)return false;
   if(r.time-b.start<b.delay)return true;
@@ -87,7 +87,7 @@ function drawShadowStep(r){
   for(const c of r.flyingAway||[])bird(c.x+r.cam,c.y+r.camY,1,false,Math.sign(c.vx)||1,false,c.i);
   const b=r.blink;
   if(!b||!shadowSheet.naturalWidth)return;
-  const age=r.time-b.start,t=Math.min(1,age/b.delay),tx=b.to.x,ty=b.to.aimY??b.to.y+b.to.depth-37;
+  const age=r.time-b.start,t=b.delay?Math.min(1,age/b.delay):1,tx=b.to.x,ty=b.to.aimY??b.to.y+b.to.depth-37;
   const w=shadowSheet.naturalWidth/3,h=shadowSheet.naturalHeight/3;
   function frame(i,x,y,size,alpha){
     ctx.save();ctx.globalAlpha=clamp(alpha,0,1);
