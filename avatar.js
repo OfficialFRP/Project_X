@@ -48,13 +48,14 @@ function avatarPose(r){
   const [image,frames,index]=avatarSprite(skin,emmy);
   if(!image.naturalWidth)return false;
   const attack=r.attack, cast=r.throwAnim;
+  const katana=attack?.type==='weapon'&&attack.weaponIndex===2;
   const twoHanded=attack?.type==='weapon'&&attack.weaponIndex>=2;
   const speed=Math.abs(r.vx), air=r.jumps>0;
   const running=(r.depthWalk||speed>15)&&!air&&!r.climbing&&!r.crawling&&!attack&&!cast;
   const gait=playerGait(r);
   const flip=r.flip>0&&skin!==7&&!cast&&!r.climbing;
   const low=r.crawling||attack?.low||cast?.low;
-  const poseRow=r.climbing?3:cast?.released?2:attack?.landed?(attack.type==='kick'?1:0):null;
+  const poseRow=r.climbing?3:cast?.released?2:!katana&&attack?.landed?(attack.type==='kick'?1:0):null;
   const action=poseRow===null||flip||low?null:costumeAction(skin,emmy,poseRow);
   const palette=['#f0edf5','#30243d','#654832','#ef8aaf','#211b29','#384b73','#782a45','#42363d'];
   const color=palette[skin-3]||'#ece6e8';
@@ -63,7 +64,7 @@ function avatarPose(r){
   else if(r.climbing)frame=10;
   else if(cast)frame=cast.released?8:0;
   else if(flip)frame=11;
-  else if(attack?.landed)frame=attack.type==='kick'?7:6;
+  else if(!katana&&attack?.landed)frame=attack.type==='kick'?7:6;
   else if(low)frame=5;
   else if(air)frame=4;
   const fullEmmy=emmy&&skin===0&&emmyMoves.naturalWidth;
@@ -79,7 +80,8 @@ function avatarPose(r){
   if(frame===0)ctx.scale(1,1+Math.sin(clock*4)*.015);
 
   if(attack?.type==='weapon'&&attack.weaponIndex===3)ctx.rotate(weaponStroke(attack).reach*.075);
-  const bodyShift=attack?.landed?8:0;
+  const bodyShift=!katana&&attack?.landed?8:0;
+  if(katana&&!flip)rotatePlayerPose(.065*katanaPose(attack,attack.elapsed).drive);
   const refined=running?rewardMotionFrame(skin,emmy,gait.frame%2):null;
   const jumpPose=air&&!flip&&!attack&&!cast&&!r.climbing&&armsOutJump(skin,emmy);
   if(flap&&useMovement&&crowshadeMotion.naturalWidth){

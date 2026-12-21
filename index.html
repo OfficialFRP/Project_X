@@ -184,7 +184,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="story-mode.js?v=speaker-portraits"></script>
 <script src="avatar-art.js"></script>
 <script src="city-map.js"></script>
-<script src="avatar.js?v=depth1"></script>
+<script src="avatar.js?v=katana2"></script>
 <script src="shop-sprites.js"></script>
 <script src="boss-effects.js"></script>
 <script src="motion-costumes-a.js?v=orb"></script>
@@ -1120,6 +1120,58 @@ function swing(type){
   const weapon=type==='weapon'?{...gear[run.weapon],windup:.12}:unarmed[type];
   run.attack={type,weapon,weaponIndex:run.weapon,elapsed:0,landed:false,face:run.face,low:run.crawling||(run.jumps===0&&(keys.has('KeyS')||keys.has('ArrowDown')&&(run.y!==street||run.frontCrouch)))};
 }
+// The edge crosses horizontal at the existing damage frame.
+function katanaPose(a,t){
+  const hit=a.weapon.windup, low=a.low;
+  const ease=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
+  const lift=ease(t/(hit*.32));
+  const cut=ease((t-hit*.32)/(hit*.68*1.5));
+  const reset=ease((t-hit-.095)/(a.weapon.delay-hit-.095));
+  const drive=Math.sin(Math.PI*.75*cut)*(1-reset);
+  const angle=-1.04+(-.96*lift+2.7*cut)*(1-reset);
+  return {angle:low?Math.min(angle,.22):angle,
+    x:14+15.3*drive-5*lift*(1-cut)*(1-reset),
+    y:(low?-25:-48)+(-13*lift+17*cut)*(1-reset),drive};
+}
+function drawKatana(a,sleeve,glove){
+  const t=a.elapsed, {x,y,angle}=katanaPose(a,t);
+  const shoulder=a.low?-31:-54;
+  ctx.save();
+  ctx.lineCap='round';ctx.lineJoin='round';
+  // The fading edge samples the same trajectory as the blade.
+  if(t>a.weapon.windup*.32&&t<a.weapon.windup+.13){
+    const alpha=ctx.globalAlpha;
+    for(let i=9;i>=0;i--){
+      const time=t-i*.008;
+      if(time<a.weapon.windup*.32||time>a.weapon.windup+.045)continue;
+      const p=katanaPose(a,time);
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);
+      ctx.globalAlpha=alpha*(10-i)*.034;
+      line('#93dfff',5,[21,0],[52,-1],[68,-4]);
+      ctx.restore();
+    }
+  }
+  for(const [d,s] of [[12,7],[0,0]]){
+    const ex=x+d*Math.cos(angle),ey=y+d*Math.sin(angle);
+    const bend=Math.sqrt(Math.max(0,21**2-((ex-s)**2+(ey-shoulder)**2)/4));
+    const elbow=[(s+ex)/2+(shoulder-ey)*.24,(shoulder+ey)/2+bend*.72];
+    line('#191422',11,[s,shoulder],elbow,[ex,ey]);
+    line(sleeve,7,[s,shoulder],elbow,[ex,ey]);
+  }
+  ctx.translate(x,y);ctx.rotate(angle);
+  line('#171527',7,[-7,0],[18,0]);
+  line('#754397',3,[-6,0],[17,0]);
+  ctx.beginPath();ctx.moveTo(18,-2);ctx.quadraticCurveTo(53,-2,68,-5);
+  ctx.quadraticCurveTo(63,2,18,2);ctx.closePath();
+  ctx.strokeStyle='#161e37';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#b0defa';ctx.fill();
+  line('#ffffff',1.4,[19,1],[47,0],[60,-1],[67,-4]);
+  line('#372337',5,[18,-6],[18,6]);line('#ffca68',2,[18,-6],[18,6]);
+  for(const d of [0,12]){
+    line('#241721',9,[d-1,0],[d+1,0]);line(glove,6,[d-1,0],[d+1,0]);
+  }
+  ctx.restore();
+}
 function weaponStroke(attack){
   const phase=clamp(attack.elapsed/attack.weapon.windup,0,1);
   const recovery=clamp((attack.elapsed-attack.weapon.windup)/(attack.weapon.delay-attack.weapon.windup),0,1);
@@ -1129,6 +1181,7 @@ function weaponStroke(attack){
   return {reach:drive,angle:start+(finish-start)*drive};
 }
 function drawWeaponStroke(attack,sleeve='#eee7ec',glove='#b97654'){
+  if(attack.weaponIndex===2)return drawKatana(attack,sleeve,glove);
   const {reach,angle}=weaponStroke(attack);
   const index=attack.weaponIndex;
   const height=[13,13,12,25][index];
@@ -1171,7 +1224,7 @@ function updateAttack(dt){
   attack.elapsed+=dt;
   if(!attack.landed&&attack.elapsed>=weapon.windup){
     attack.landed=true;
-    if(attack.type!=='weapon'||attack.weaponIndex!==3)
+    if(attack.type!=='weapon'||attack.weaponIndex<2)
       run.fx.push({x:run.x+face*18,y:run.y-(attack.low?22:43),t:.19,arc:weapon.range,face,downward:attack.type==='weapon'&&attack.weaponIndex===2,color:'#fce3af'});
     for(const enemy of activeEnemies()){
       const ahead=(enemy.x-run.x)*face;
@@ -1406,7 +1459,7 @@ function updateFlock(dt){
     }else{
       const guardIndex=guards.indexOf(bird);
       const [x,y]=r.crowBurst&&guardIndex>=0?burstFormation(r,guardIndex,guards.length):flockDestination(r,index,guardIndex,guards.length);
-      const follow=Math.min(1,dt*(r.crowGuard?18:7));
+      const follow=guardIndex>=0&&!r.crowBurst?1:Math.min(1,dt*(r.crowGuard?18:7));
       bird.x+=(x-bird.x)*follow;
       bird.y+=(y-bird.y)*follow;
       if(profile.crowAuto&&!r.fireHold&&!r.crowGuard&&r.crowHold===null&&r.crowTapAt===null&&r.time>=bird.readyAt){
@@ -1659,7 +1712,7 @@ function updateEnemyShots(dt){
     const blocked=r.platforms.some(o=>inLane(bullet,o)&&isSolid(o)&&bullet.x+radius>o.x&&bullet.x-radius<o.x+o.w&&bullet.y+radius>=o.y&&bullet.y-radius<=(o.baseY??street));
     const target=bullet.target;
     const hitsBird=target?.hp>0&&Math.hypot(target.x-bullet.x,target.y-bullet.y)<24;
-    const hitsGuard=r.crowGuard&&Math.sign(bullet.vx)===-r.face&&Math.abs(bullet.x-(r.x+r.face*39))<24&&Math.abs(bullet.y-(r.y-46))<39;
+    const hitsGuard=r.crowGuard&&aligned(bullet,r)&&Math.sign(bullet.vx)===-r.face&&Math.abs(bullet.x-(r.x+r.face*39))<24&&Math.abs(bullet.y-(r.y-46))<39;
     if(blocked){
       burst(bullet.x,bullet.y,'#ffd374',5);bullet.t=0;
     }else if(hitsBird&&damageCrow(target,(bullet.damage??13)*(activeOrb(r)==='green'?1.3:1))||hitsGuard&&blockWithCrow(bullet.damage??13)){
@@ -2351,6 +2404,11 @@ function drawPlayer(r){
   }else if(r.grapple){
     alt=7;mask=15;fallback=3;height=78;
     rotation=clamp(r.vx/920,-.45,.45)*r.face;
+  }else if(attack?.type==='weapon'&&attack.weaponIndex===2){
+    const pose=katanaPose(attack,attack.elapsed);
+    frame=attack.low?4:8;mask=attack.low?4:0;
+    height=attack.low?47:84;
+    rotation=.065*pose.drive;
   }else if(attack){
     const kick=attack.type==='kick';
     frame=kick?(attack.landed?11:10):(attack.landed?9:8);
@@ -2391,7 +2449,7 @@ function drawPlayer(r){
   const weaponIndex=attack?.type==='weapon'?attack.weaponIndex:r.weapon;
   const weaponImage=r.masked?maskedWeaponArt:weaponArt;
   const weaponFrames=r.masked?maskedGearFrames:gearFrames;
-  const armedPose=!tuck&&weaponIndex>=0&&(attack?.type==='weapon'&&(weaponIndex<=1||!attack.low)||idle&&!r.crawling);
+  const armedPose=!(attack&&weaponIndex===2)&&!tuck&&weaponIndex>=0&&(attack?.type==='weapon'&&(weaponIndex<=1||!attack.low)||idle&&!r.crawling);
   let painted=false;
   if(armedPose&&weaponImage.naturalWidth){
     const following=attack?.landed&&attack.elapsed<attack.weapon.windup+.19;
@@ -2532,8 +2590,13 @@ function render(){
   for(const e of actors)if(depth(e)>depth(r))drawAtDepth(e);
   ctx.restore();
   const birds=liveCrows();
-  const shielding=r.crowGuard&&availableShieldCrows(r).length>0;
-  if(!r.crowBurst)drawCrowBarrier(r,birds);
+  const guards=r.crowGuard?availableShieldCrows(r):[];
+  const shielding=guards.length>0;
+  let slot=0;
+  // Keep world coordinates for combat. Project the barrier and guards together.
+  if(shielding&&!r.crowBurst){
+    ctx.save();ctx.translate(0,depth(r));drawCrowBarrier(r,guards);ctx.restore();
+  }
   drawCrowBurstWaves(r);
   for(const [i,crow] of birds.entries()){
     const direction=crow.nova?Math.sign(Math.cos(crow.nova.angle))||1:crow.fire?.face||(crow.dive?Math.sign(crow.dive.target.x-crow.dive.x)||1:r.face);
@@ -2550,7 +2613,8 @@ function render(){
       ctx.shadowBlur=15+9*heat;
       ctx.filter='brightness('+(1.85+2.05*heat)+') sepia('+(1-heat)+') saturate('+(8-7.75*heat)+') hue-rotate(317deg)';
     }
-    bird(crow.x,crow.y,crow.primary?1:.77,Boolean(crow.nova||crow.dive||crow.fire?.phase==='flight'),direction,guarding,i);
+    const [bx,by]=guarding&&!r.crowBurst?flockDestination(r,i,slot++,guards.length):[crow.x,crow.y];
+    bird(bx,by+(guarding?depth(r):0),crow.primary?1:.77,Boolean(crow.nova||crow.dive||crow.fire?.phase==='flight'),direction,guarding,i);
     ctx.restore();
   }
   for(const b of r.enemyShots){
