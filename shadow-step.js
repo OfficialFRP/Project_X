@@ -22,6 +22,7 @@ function horizontalStep(r,dir){
 function cardAnchor(r){
   let best=null,distance=Infinity;
   for(const a of r.anchors){
+    if((a.x-r.x)*r.face<=0)continue;
     if(a.sky&&!canReachSky()||a.platform?.hp<=0||a.x<30||
        r.arena&&(a.x<r.arena.left+22||a.x>r.arena.right-22)||
        r.survival&&a.x>135+SURVIVAL_LENGTH)continue;
