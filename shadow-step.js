@@ -50,6 +50,17 @@ function beginStep(r,to,card){
   sound('card');
   if(!card)tickStep(r);
 }
+function stunStepEnemies(r,b){
+  const radius=120;
+  for(const e of activeEnemies()){
+    if(e.hp<=0)continue;
+    const y=e.y+depth(e)-bodyHeight(e)/2;
+    if(Math.hypot(e.x-b.x,y-b.y)<=radius ||
+       Math.hypot(e.x-r.x,y-(r.y+depth(r)-37))<=radius){
+      e.paralyzed=Math.max(e.paralyzed||0,1);
+    }
+  }
+}
 function tickStep(r){
   const b=r.blink;
   if(!b)return false;
@@ -59,6 +70,7 @@ function tickStep(r){
     Object.assign(r,{x:t.x,y:t.y,depth:t.depth,surface:t.surface||null,dropPlatform:null,
       comboJump:false,holdDown:0,crawling:false,frontCrouch:false,knee:0,vy:0,vx:0});
     r.jumps=t.surface||r.y===street?0:Math.max(1,r.jumps);
+    stunStepEnemies(r,b);
     b.done=true;r.trail.length=0;
     sound('release');
   }
@@ -95,12 +107,16 @@ function drawShadowStep(r){
     ctx.restore();
   }
   ctx.save();ctx.shadowColor='#aa42ff';ctx.shadowBlur=12;
-  if(b.card&&age<.2){
+  if(age<.25){
+    ctx.save();
+    ctx.globalAlpha=1-Math.max(0,age-.12)/.13;
     const x=b.x+(tx-b.x)*t,y=b.y+(ty-b.y)*t;
     line('#7512c7aa',6,[b.x,b.y],[x,y]);line('#edbbff',1,[b.x,b.y],[x,y]);
-    frame(6+Math.floor(t*5)%3,x,y,55,1);
+    if(b.card)frame(6+Math.floor(t*5)%3,x,y,55,1);
+    ctx.restore();
   }
   if(age<.3)frame(Math.min(2,Math.floor(age*11)),b.x,b.y,132,1-age*3);
   if(b.done)frame(3+Math.min(2,Math.floor((age-b.delay)*10)),tx,b.to.y+b.to.depth-36,144,1-(age-b.delay)*3);
   ctx.restore();
 }
+
