@@ -1,7 +1,7 @@
-const MAX_CROWS=50, CROW_BURST_HOLD=.5, CROW_BURST_CHARGE=3, CROW_BURST_SPEED=1310;
+const MAX_CROWS=50, CROW_BURST_HOLD=.25, CROW_BURST_CHARGE=1.25, CROW_BURST_SPEED=1310;
 function crowLimit(){return king()?Infinity:MAX_CROWS;}
 const crowBurstArt=new Image();
-function availableShieldCrows(r){return r.flock.filter(bird=>bird.hp>0&&!bird.dive&&!bird.fire&&!bird.nova);}
+function availableShieldCrows(r){return silverActive(r)?[]:r.flock.filter(bird=>bird.hp>0&&!bird.dive&&!bird.fire&&!bird.nova);}
 
 function queueCrowBurst(r,key){
   r.crowBurstHold=key&&r.jumps>=2&&keys.has('KeyZ')&&availableShieldCrows(r).length
@@ -191,7 +191,7 @@ function drawCrowBurstWaves(r){
 }
 
 // The charge, collapse and protection all use gameplay time, so pause freezes them.
-const silverX=new Image(), COLLAPSE_TIME=.62;
+const silverX=new Image(), COLLAPSE_TIME=.42;
 function fullFlock(r){
   return r.flock.length>=MAX_CROWS&&r.flock.filter(b=>b.hp>0).length>=MAX_CROWS;
 }
@@ -219,6 +219,7 @@ function updateGather(r){
   }
   const x=r.x,y=r.y-43;
   r.gather=null;r.silverUntil=r.time+10;
+  r.crowGuard=false;r.crowHold=null;r.charge=null;r.pendingCards.length=0;
   r.comboJump=false;r.holdDown=0;
   r.crowWaves??=[];
   r.crowWaves.push({x,y,started:r.time,power:1,face:r.face,silver:true,
@@ -268,27 +269,32 @@ function drawSilverCharge(r){
   ctx.restore();
 }
 function silverFlame(r){
-  ctx.save();ctx.translate(r.x,r.y-44);
-  const glow=ctx.createRadialGradient(0,0,5,0,0,95);
-  glow.addColorStop(0,'#fff');glow.addColorStop(.42,'#ce8affcc');glow.addColorStop(1,'#742bff00');
-  ctx.fillStyle=glow;ctx.fillRect(-95,-95,190,190);
-  for(let layer=0;layer<3;layer++){
-    ctx.fillStyle=['#150621db','#9c39ffdb','#f6efffdf'][layer];
-    ctx.beginPath();
-    const w=51-layer*8;
-    ctx.moveTo(-w,8);
-    for(let j=0;j<13;j++){
-      const f=(j+.5)/13,x=(2*f-1)*w,h=Math.sin(f*Math.PI);
-      const tip=-15-h*(83-layer*16+18*Math.sin(r.time*19+j*7+layer));
-      ctx.lineTo(x+Math.sin(r.time*12+j)*9,tip);
-      ctx.lineTo(x+w/13,tip+22+12*h);
-    }
-    ctx.bezierCurveTo(w,77,-w,77,-w,8);ctx.fill();
+  ctx.save();ctx.translate(r.x,r.y-42);
+  const time=r.time,glow=ctx.createRadialGradient(0,-8,4,0,-8,101);
+  glow.addColorStop(0,'#fff');glow.addColorStop(.44,'#ae63ffbd');glow.addColorStop(1,'#5900ff00');
+  ctx.fillStyle=glow;ctx.fillRect(-101,-109,202,202);
+  // Tapered flame ribbons rise at different rates around a luminous core.
+  for(let i=0;i<19;i++){
+    const f=i/9-1,p=(time*(1.1+.22*Math.sin(i))+i*.618)%1;
+    const x=f*46,y=41-f*f*31,h=88+46*(1-f*f)+20*Math.sin(p*6.28+i);
+    const tip=x*.68+13*Math.sin(time*6+i),w=10+5*Math.sin(i+time*8);
+    const g=ctx.createLinearGradient(0,y,0,y-h);
+    g.addColorStop(0,'#fff0');g.addColorStop(.28,'#fbf7ffed');g.addColorStop(.71,'#ab54ffac');g.addColorStop(1,'#6215f233');
+    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x-w,y);
+    ctx.bezierCurveTo(x-w*2,y-h*.38,tip+f*25,y-h*.51,tip,y-h);
+    ctx.bezierCurveTo(tip+f*34,y-h*.54,x+w*2,y-h*.45,x+w,y);ctx.fill();
+    const sx=f*(49+15*p),sy=y-p*150;
+    line('#eddfffaa',1.25,[sx,sy],[sx+f*2,sy-8]);
+  }
+  for(let side of [-1,1]){
+    const a=side*(45+4*Math.sin(time*9));
+    stormBolt([a,26],[a*.72,-73],Math.floor(time*18)+side,1,.65);
   }
   ctx.restore();
 }
 function drawSilverX(r){
   silverFlame(r);
+  if(drawAwPose(r))return;
   const action=r.attack||r.throwAnim||r.crawling||r.slam||r.grapple||r.climbing||r.flagPose||r.crowBurst;
   if(action||!silverX.naturalWidth){
     drawPlayer(r);
@@ -310,5 +316,5 @@ function drawSilverX(r){
     line('#fff',1.6,[1,-81],[4,-80]);
     ctx.restore();
   }
-  silverArcs(r.x,r.y-44,62+4*Math.sin(r.time*10),r.time,.95);
+
 }
