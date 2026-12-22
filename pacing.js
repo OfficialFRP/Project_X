@@ -22,8 +22,8 @@ function drawStartCountdown(r){
   ctx.restore();
 }
 function drawSurvivalStop(r){
-  if(!r.survival)return;
-  const x=135+SURVIVAL_LENGTH,y=street-66;
+  if(!r.survival&&!r.tutorial)return;
+  const x=r.tutorial?courseEnd:135+SURVIVAL_LENGTH,y=street-(r.tutorial?119:66);
   if(x<r.cam-38||x>r.cam+W+38)return;
   line('#171927',8,[x,y+15],[x,street]);line('#a1acba',3,[x,y+15],[x,street]);
   ctx.save();ctx.translate(x,y);

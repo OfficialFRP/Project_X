@@ -6,12 +6,12 @@ const lessons=[
  ['depth','Street depth','↑ ↓','The street has depth. Step toward me.','Change lanes','Hold Down to move toward the foreground. Hold Up to return to the back edge. Tap Up again there to jump.',(r,t)=>Math.abs(depth(r)-t.depth)>16],
  ['jump','Air steps','Space × 2','Your shoes still work. Jump, then jump again.','Double jump','Tap Space again in the air. Practice shoes give you three jumps. Up also jumps from a ledge or in midair.',r=>r.jumps>=2],
  ['slam','Ground slam','Space × 2 · ↓','Bring your heels down after the second jump.','Slam after two jumps','Jump twice and hold Down while airborne. Release Down after impact to get moving again.',r=>r.slam||r.kneeHeld],
- ['duck','Crouch & crawl','S + ← →','Stay low. You can fight from there, too.','Crouch','Hold S on the ground to crouch. Add a direction to crawl. At the front edge you can also press Down again.',r=>r.crawling],
+ ['duck','Crouch walk','S + ← →','Stay low. You can fight from there, too.','Walk low for 2 m','Hold S on the ground to crouch. Add a direction to walk low. At the front edge you can also press Down again.',(r,t)=>t.lowDistance>=24],
  ['punch','Punch','V','Get close and throw a punch.','Throw a punch','Face a bot in your lane and tap V. Civil bots take hits but never retaliate.',r=>r.attack?.type==='punch'],
  ['kick','Kick','C','Now try a kick. Watch your reach.','Kick','Face a nearby target and tap C. Crouch first to try a low kick.',r=>r.attack?.type==='kick'],
  ['weapon','Melee weapons','1–4 · X','Your old weapons are here. Pick one and swing.','Equip 1–4, then X','1 crowbar, 2 bat, 3 katana, 4 chainsaw. Q cycles weapons. Press the same number to stow it. X attacks.',r=>r.attack?.type==='weapon'],
  ['deck','Elemental decks','5–8 / T','Remember your trick cards? Change decks.','Switch decks','5 Ember burns. 6 Black Ice freezes. 7 Live Wire shocks nearby foes. 8 Boom Box explodes. T cycles decks.',(r,t)=>profile.deck!==t.deck],
- ['card','Throw a card','B','Aim down your lane. Let a card fly.','Release B','Tap B to throw. Card pickups restore ammo. Your practice supply refills automatically.',r=>!!r.throwAnim||r.shots.length>0],
+ ['card','Throw a card','B','Aim down your lane. Let a card fly.','Release B','Tap B to throw. Card pickups restore ammo. Your practice supply refills automatically.',r=>r.throwAnim?.released],
  ['charge','Charged card','Hold B','Hold that card until the meter fills.','Charge and release B','Hold B for at least half a second. Release when CHARGED appears to fire a powered card.',(r,t)=>t.charged&&r.charge===null],
  ['heal','Health & reserve','+ pickup','Grab the cross. Extra health fills your reserve.','Collect a health cross','Walk over a health cross for 50 HP. Excess becomes blue reserve. Health slowly regenerates. P opens the pause shop for supplies.',(r,t)=>t.healed],
  ['orb','Power orbs','H · N','Try an orb. I packed extras.','Use an orb','H cycles, N activates. Gold protects, red boosts damage, blue slows enemies but halves damage dealt, green heals but strengthens enemies. Wait for each effect to end.',r=>orbActive(r)],
@@ -22,7 +22,7 @@ const lessons=[
  ['rain','Crow rain','Hold Shift','Raise the flock. Now let the fire rain down.','Hold and release Shift','Hold Shift until crows hover above you, then release to rain them down. Allow time for crows to recharge.',r=>r.flock.some(b=>b.fire?.rain)],
  ['burst','Crow burst','Z + Space','Hold Z through your second jump. Keep Space down.','Charge and release a burst','Hold Z. Jump, then hold the second Space for at least half a second. Keep Z down and release Space to fire. Wait three seconds for full charge.',(r,t)=>t.burstDone],
  ['blink','Shadow step','← × 2 / → × 2','Double-tap a direction. Be there in a flash.','Teleport sideways','Tap Left or Right twice quickly. Bots near either end are stunned for one second. Platforms limit how far you can go.',r=>r.blink?.done&&!r.blink.card],
- ['run','Sprint','→ × 3','Three taps, then hold the last one.','Sprint','Triple-tap Left or Right quickly and keep the third press down. The second press teleports you.',r=>!!r.sprint],
+ ['run','Sprint','→ × 3','Three taps, then hold the last one.','Sprint','Triple-tap Left or Right quickly and keep the third press down. The second press teleports you.',r=>r.sprint&&Math.abs(r.vx)>305],
  ['anchor','Anchor step','Enter','Face a rooftop anchor. I’ll meet you up there.','Teleport to an anchor','Press Enter to teleport to the nearest anchor ahead. Turn around if you reach the last building.',r=>r.blink?.done&&r.blink.card],
  ['drop','Drop through','↓ × 2','You can slip down through a ledge.','Drop one level','On a platform, tap Down twice quickly. Use Enter to get onto a ledge first.',r=>!!r.dropPlatform],
  ['ladder','Ladders','W / ↓','The ladder is your quiet way up.','Climb a ladder','Stand at a ladder on the back edge and hold W to climb. Use Down to descend. Up jumps when standing on a ledge.',r=>r.climbing],
@@ -83,6 +83,7 @@ function beginLesson(index){
   const r=run,t=r.tutorial;
   dismissBubble();
   if(index>=lessons.length){freePractice();return;}
+  t.lowDistance=0;t.lastX=r.x;t.kills=r.defeated;
   t.index=index;t.free=false;t.start=r.x;t.depth=depth(r);t.deck=profile.deck;t.mask=r.masked;
   t.charged=t.healed=t.burstDone=t.complete=false;
   const [id,name,key,text,goal]=lessons[index];
@@ -113,11 +114,20 @@ function courseTick(r,dt){
   if(r.flock.length<12&&r.time>=t.flockAt){r.flock.push(makeCrow(false,r.x,r.y-90));t.flockAt=r.time+.6;}
   if(r.ammo<13)r.ammo+=52;
   for(const id of orbKeys)if(!orbStock(id))setOrbStock(id,MAX_ORBS);
-  if(t.free||t.complete)return;
+  if(t.free)return;
+  const killed=r.defeated>t.kills;
+  t.kills=r.defeated;
+  if(r.crawling)t.lowDistance+=Math.abs(r.x-t.lastX);
+  t.lastX=r.x;
   if(r.charge!==null&&r.time-r.charge>=CHARGE_TIME)t.charged=true;
-  if(lessons[t.index][6](r,t)){
-    t.complete=true;$('goal').textContent='✓ '+lessons[t.index][1]+' · Practice or continue';
-    $('lessonNext').textContent=t.index===lessons.length-1?'Finish':'Next';
+  const lesson=lessons[t.index];
+  if(!t.complete&&lesson[6](r,t)){
+    if(r.attack?.type===lesson[0]&&!r.attack.landed&&!killed)return;
+    t.complete=true;
+    $('goal').textContent='✓ '+lesson[1]+' · Land or score a KO';
+  }
+  if(t.complete&&(killed||(!r.jumps&&!r.vy&&!r.grapple&&!r.climbing&&!r.slam))){
+    beginLesson(t.index+1);
   }
 }
 
@@ -175,66 +185,103 @@ function setupPractice(){
     else run.notice={text:lessons[Number($('demo').dataset.index)][2],t:3};
   };
 }
+// Replay poses on a private timeline through the same renderers as gameplay.
 function animateMove(canvas,now){
-  const [id,,key]=lessons[Number(canvas.dataset.index)],c=canvas.getContext('2d');
-  const t=now%2400/2400, cycle=t*Math.PI*2, u=clamp((t-.35)*2.4,0,1);
+  const [id,,key]=lessons[Number(canvas.dataset.index)];
+  const t=now%2600/2600,phase=t*2*Math.PI,u=clamp((t-.35)*2.4,0,1);
   const has=(...moves)=>moves.includes(id);
-  const glow=(x,y,r,color,fill=false)=>{
-    c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.strokeStyle=c.fillStyle=color;c.lineWidth=2;fill?c.fill():c.stroke();
-  };
-  function sprite(img,frames,i,x,y,h,flip=false){
-    if(!img.naturalWidth||!frames[i])return;
-    const [sx,sy,w,sh]=frames[i],width=h*w/sh;
-    c.save();c.translate(x,y);if(flip)c.scale(-1,1);
-    c.drawImage(img,sx,sy,w,sh,-width/2,-h,width,h);c.restore();
-  }
-  c.save();c.scale(1.5,1.5);c.fillStyle='#100b24';c.fillRect(0,0,320,160);
-  for(let i=0;i<320;i+=20){c.fillStyle='#23183f';c.fillRect(i,0,1,160);c.fillRect(0,i,320,1)}
-  c.fillStyle='#554e86';c.fillRect(0,135,320,2);
-  let x=80,y=135,h=64,i=8,walk=[1,2,3,2][Math.floor(t*12)%4];
-  const target=has('punch','kick','weapon')?186:255;
-  if(has('punch','kick','weapon','card','charge','deck','dive','barrage','rain','fire','burst'))
-    sprite(streetCastArt,streetCastFrames,0,target+(u>.68?8:0),135,60);
-  if(has('walk','run','heal','duck')){x=44+t*202;i=walk;}
-  if(id==='run'&&t>.23)x=clamp(175+u*120,0,290);
-  if(id==='duck'){i=7;h=38}
-  if(id==='depth'){y-=22*(1-Math.cos(cycle));i=walk}
-  if(has('jump','slam','burst')){
-    y-=Math.sin(Math.PI*t)*55+Math.abs(Math.sin(cycle))*22;i=7;
-    if(id==='slam'&&t>.55){y=Math.min(135,75+(t-.55)*450);if(y===135)glow(x,133,55*(t-.68)+1,'#ffac65')}
-  }
-  if(has('grapple','anchor','drop','ladder')){
-    c.fillStyle='#977adb';c.fillRect(150,67,135,4);glow(215,59,5,'#cefe89');
-    if(id==='ladder'){for(let j=66;j<135;j+=8)c.fillRect(177,j,24,3);x=190;y-=68*t;i=walk}
-    if(id==='drop'){x=210;y-=68*(1-u)}
-    if(id==='grapple'){x+=130*u;y-=68*u;c.beginPath();c.moveTo(x,y-42);c.lineTo(215,59);c.stroke()}
-  }
-  if(has('blink','anchor')&&t>.4){
-    x=215;if(id==='anchor')y=67;
-    if(t<.59){c.strokeStyle='#ce77ff';c.beginPath();c.moveTo(80,103);c.lineTo(x,y-32);c.stroke();glow(x,y-32,32,'#bd54ff')}
-  }
-  if(has('punch','kick','weapon')){x=120+u*22;i=(id==='kick'?10:8)+(u>.4&&u<1?1:0)}
-  if(id==='weapon')sprite(weaponArt,gearFrames,u>.4&&u<1?6:2,x,y,h);
-  else if(id==='mask'&&t>.5)sprite(maskedArt,maskedFrames,0,x,y,h);
-  else if(has('jump','slam','burst')&&y<135)sprite(motionArt,motionFrames,7,x,y,58);
-  else sprite(combatArt,combatFrames,i,x,y,h);
-  if(has('card','charge','deck')){
-    const color=decks[id==='deck'?Math.floor(t*4):2].color;
-    if(id==='charge'&&u===0)glow(x+20,99,5+t*30,color);
-    c.fillStyle=color;c.fillRect(x+16+u*158,96,13,8);
-  }
-  if(id==='heal'){c.fillStyle='#84ff93';if(t<.52){c.fillRect(147,105,6,22);c.fillRect(139,113,22,6)}c.fillRect(98,38,t<.52?40:115,5)}
-  if(id==='orb'){const color=orbSpecs[orbKeys[Math.floor(t*4)]].color;glow(x,102,38,color);glow(170,94,12,color,true)}
-  if(has('guard','barrage','dive','fire','rain','burst')){
-    const n=has('fire','dive')?1:7;
-    for(let j=0;j<n;j++){
-      const a=j*6.28/n+cycle,d=id==='burst'?28+u*122:42;
-      let bx=x+Math.cos(a)*d,by=y-34+Math.sin(a)*d;
-      if(has('dive','fire','barrage')){bx=58+u*196;by=50+u*54+Math.sin(a)*25}
-      if(id==='rain'){bx=140+j*20;by=27+u*94}
-      if(has('fire','rain'))glow(bx,by,10,'#ff7537',true);
-      sprite(flockArt,flockFrames,Math.floor(t*16)%4,bx,by+9,18);
+  const r={x:125,y:167,face:1,depth:0,time:now/1000,step:t*16,vx:0,vy:0,airTrick:0,
+    weapon:-1,jumps:0,charge:null,flip:0,cam:0,camY:0,trail:[],loot:[],shots:[],flock:[],masked:false};
+  const scene=ctx,sceneClock=clock;
+  ctx=canvas.getContext('2d');
+  ctx.save();
+  try{
+    clock=r.time;
+    ctx.setTransform(canvas.width/400,0,0,canvas.height/200,0,0);
+    box(0,0,400,200,'#131129',null);
+    box(0,168,400,32,'#282340',null);
+    line('#9685ca',2,[0,168],[400,168]);
+    if(has('walk','run','heal','duck')){
+      const low=id==='duck';
+      r.x=65+(low?146*clamp((t-.15)*1.45,0,1):260*t);
+      r.sprint=id==='run'?1:0;r.vx=r.sprint?390:160;
+      if(low){
+        r.crawling=true;r.crouchLift=clamp(Math.min(t-.15,.84-t)*15,0,1);
+        r.step=r.x/15;
+      }
+      if(id==='heal'&&r.x<220)r.loot.push({type:'health',x:230,y:150,phase:0});
     }
-  }
-  c.fillStyle='#d8ffaf';c.font='bold 11px monospace';c.textAlign='right';c.fillText(key,309,152);c.restore();
+    if(id==='depth'){r.depthWalk=true;r.y=146-31*Math.cos(phase);r.x=195;}
+    if(has('jump','slam')){
+      r.x=85+t*200;
+      const slam=id==='slam',p=Math.min(1,t/(slam?.65:.9));
+      r.y-=p<.42?49*Math.sin(p*4.4):slam?Math.min(78,Math.max(0,(1-p)*500),47+(p-.42)*150):(1-(p-.42)/.58)*(47+190*(p-.42)/.58);
+      if(p>=1)r.y=167;
+      r.jumps=p===1?0:p<.42?1:2;
+      r.flip=p>=.42?Math.max(0,.34-(p-.42)*2):0;
+      if(slam){
+        r.slam=p>.83&&p<1;
+        if(p===1){r.kneeHeld=t<.87;r.wave={x:r.x,y:r.y,start:r.time-(t-.65)*2.6};}
+      }
+    }
+    if(has('punch','kick','weapon')){
+      r.x=145;
+      if(id==='weapon')r.weapon=Math.floor(now/2600)%4;
+      const weapon=unarmed[id]||{...gear[r.weapon],windup:.12},elapsed=(t% .5-.11)*1.6;
+      if(elapsed>=0&&elapsed<weapon.delay)r.attack={type:id,weapon,weaponIndex:r.weapon,face:1,elapsed,landed:elapsed>=weapon.windup};
+    }
+    if(has('deck','card','charge')){
+      const deck=Math.floor(now/2600)%4;
+      if(t>.17&&t<.49)r.throwAnim={released:t>=.35,face:1};
+      if(t>=.35&&u<1)r.shots.push({x:r.x+42+200*u,y:r.y-54,vx:460,charged:id!=='card',deck});
+      if(id==='deck')label(decks[deck].name,200,55,decks[deck].color,15);
+      if(id==='charge'&&t<.35)box(85,61,80*t/.35,5,decks[deck].color,null);
+    }
+    if(id==='orb'&&t>.18){r.orbKind=orbKeys[Math.floor(now/2600)%orbKeys.length];r.orbUntil=r.time+1;}
+    if(id==='mask')r.masked=t>.42;
+    if(has('blink','anchor','drop','ladder')){
+      const high=id!=='blink';
+      if(high)box(201,99,154,7,'#9483c1',null);
+      if(id==='ladder'){
+        for(const x of [225,263])line('#aea1d4',4,[x,99],[x,168]);
+        for(let i=0;i<6;i++)line('#9287bd',3,[225,103+i*12],[263,103+i*12]);
+        r.x=244;r.y-=68*t;r.climbing=true;
+      }else if(id==='drop'){
+        r.x=255;r.y-=68*(1-u*u);r.jumps=u>0&&u<1?1:0;r.flip=r.jumps?.34*(1-u):0;
+      }else if(t>.36){
+        const age=(t-.36)*2.6,delay=high?.18:0;
+        r.blink={x:r.x,y:r.y-37,to:{x:274,y:high?99:167,depth:0},start:r.time-age,delay,card:high,done:age>=delay};
+        if(age>=delay){r.x=274;r.y=r.blink.to.y;}
+      }
+    }
+    if(id==='grapple'){
+      r.grapple={x:200,y:17,length:85,hookAngle:-1.57};
+      r.x=200-77*Math.cos(phase);r.y=162-40*Math.cos(phase)**2;r.vx=212*Math.sin(phase);
+    }
+    if(has('guard','dive','barrage','fire','rain','burst')){
+      const n=has('fire','dive')?1:8;
+      if(has('guard','burst'))r.x=200;
+      r.crowGuard=id==='guard';
+      if(id==='burst'){
+        r.y=145;
+        if(t<.35)r.crowBurst={started:r.time-t*8,face:1};
+        else r.crowBurstPose={until:r.time+.43-(t-.35)*2.6,face:1};
+      }
+      for(let i=0;i<n;i++){
+        const angle=i*2*Math.PI/n,dx=Math.cos(angle),dy=Math.sin(angle);
+        const b={hp:1,primary:i===0,x:80+232*u+dx*35,y:48+77*u+dy*34};
+        if(id==='burst'){
+          b.x=r.x+dx*(48+150*u);b.y=r.y-43+dy*(48+150*u);
+          if(t>=.35)b.nova={angle};
+        }
+        if(id==='rain'){b.x=170+i*25;b.y=24+125*u+dy*14;}
+        if(has('fire','rain'))b.fire={phase:'flight',face:1,trail:Array.from({length:9},(_,k)=>({x:b.x-(id==='rain'?0:6*k),y:b.y-(id==='rain'?6:2)*k}))};
+        if(has('dive','barrage'))b.dive={x:b.x,target:{x:350}};
+        r.flock.push(b);
+      }
+    }
+    drawMoveScene(r,[],()=>{});
+    drawCards(r);
+    ctx.fillStyle='#d8ffaf';ctx.font='bold 13px monospace';ctx.textAlign='right';ctx.fillText(key,390,191);
+  }finally{ctx.restore();ctx=scene;clock=sceneClock;}
 }
