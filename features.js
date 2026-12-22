@@ -136,6 +136,8 @@ let rosterEntries=[];
 })();
 function rosterSprite(index){return namedSprite(rosterEntries[index]?.name);}
 function namedSprite(name){
+  const campus=campusBosses[name];
+  if(campus?.image?.naturalWidth)return [campus.image,campus.frames,0];
   const row=streetCastNames.indexOf(name);
   if(row>=0&&streetCastArt.naturalWidth)return [streetCastArt,streetCastFrames,row*4];
   if(name==='Kiln'&&rivalArt.naturalWidth)return [rivalArt,rivalFrames,0];

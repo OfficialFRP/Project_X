@@ -143,6 +143,8 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 .score-table li{margin:.35em 0;padding-bottom:.25em;border-bottom:1px solid #47355d}
 .score-table li b,.score-table li span{display:block}
 #crowReplayCount{width:6em}
+#panel.loading{align-content:center;justify-items:center;text-align:center;gap:clamp(6px,1.4vh,14px);padding:2%}
+#panel.loading>*{margin:0}
 </style>
 <main id="game">
 <canvas id="scene" width="960" height="540" aria-label="Project X game scene"></canvas>
@@ -180,7 +182,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="expansion-sprites.js"></script>
 <script src="expansion-portraits.js"></script>
 <script src="expansion.js?v=morrow"></script>
-<script src="features.js?v=street-cast"></script>
+<script src="features.js?v=campus"></script>
 <script src="story-mode.js?v=speaker-portraits"></script>
 <script src="avatar-art.js"></script>
 <script src="city-map.js"></script>
@@ -2108,12 +2110,61 @@ function drawStreetCast(e){
   ctx.restore();
   return true;
 }
+// Frames: guard, three steps, rise, descent, windup, strike, recovery.
+// After each source rectangle: horizontal body anchor and relative pose height.
+const campusBosses={
+  Null:{image:new Image(),frames:[
+    [55,5,230,395,135,1],[433,18,350,380,170,.96],[875,5,270,395,160,1],
+    [28,437,373,384,180,.96],[430,415,300,325,158,.81],[845,430,384,330,183,.83],
+    [14,825,333,408,163,1.06],[375,910,500,320,194,.80],[829,984,390,250,170,.64]
+  ]},
+  Bastion:{image:new Image(),frames:[
+    [45,8,325,380,148,1],[440,17,350,364,163,.97],[866,10,350,378,157,1],
+    [20,440,376,365,177,.96],[430,410,370,330,170,.87],[838,417,380,384,176,1],
+    [17,874,355,349,165,.93],[410,875,434,345,211,.92],[860,906,360,314,171,.83]
+  ]}
+};
+function drawCampusBoss(e){
+  const sheet=campusBosses[e.kind.name];
+  if(!sheet?.image?.naturalWidth)return false;
+  const phase=e.attack?.phase;
+  const step=(e.travel||0)/14;
+  const pose=phase==='windup'?6:phase==='strike'?7:phase==='recover'?8:
+    e.vy<0?4:e.vy>0?5:e.shotPose>0?(e.shotPose>.13?7:8):
+    e.moving?[1,2,3,0][Math.floor(step)%4]:0;
+  const [, ,w,h,anchor,ratio]=sheet.frames[pose];
+  const size=e.kind.height*ratio;
+  const bob=pose>=1&&pose<=3?-2*Math.sin(Math.PI*(step%1))**2:0;
+  const left=-anchor*size/h;
+  // Null's blade and the next pose's coat share a narrow column in the atlas.
+  if(sheet===campusBosses.Null&&pose>=7){
+    const [sx,sy]=sheet.frames[pose];
+    const split=pose===7?137:63;
+    const inset=pose===7?0:49;
+    const scale=size/h;
+    ctx.save();
+    ctx.imageSmoothingEnabled=false;
+    ctx.translate(left,bob-size);
+    ctx.scale(scale,scale);
+    ctx.drawImage(sheet.image,sx+inset,sy,w-inset,split,inset,0,w-inset,split);
+    const bottomWidth=pose===7?454:w;
+    ctx.drawImage(sheet.image,sx,sy+split,bottomWidth,h-split,0,split,bottomWidth,h-split);
+    ctx.restore();
+  }else art(sheet.image,sheet.frames,pose,left+w*size/h/2,bob,size);
+  if(phase==='strike'||e.strikeGlow>run.time)drawBossStrike(e);
+  if(phase==='windup'){
+    const reach=e.kind.reach*(1-e.attack.left/e.kind.windup);
+    line(e.kind.color,3,[reach,3],[9,3]);
+    label('!',0,-size-11,e.kind.color,23);
+  }
+  return true;
+}
 function drawEnemyBody(e){
   ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.face,1);
   const c=e.hit>0?'#ffd1f2':e.freeze>0?'#82e7ff':e.kind.color;
   const stride=e.moving?Math.sin(e.travel*.15)*7:0;
   ctx.filter=e.freeze>0?'grayscale(1) sepia(1) saturate(7) hue-rotate(153deg)':e.burn>0?'sepia(1) saturate(8) hue-rotate(318deg)':e.hit>0?'brightness(1.5)':'none';
-  if(drawStreetCast(e)||drawSovereign(e)||drawRival(e)||drawLucianMorrow(e)){ctx.restore();return;}
+  if(drawCampusBoss(e)||drawStreetCast(e)||drawSovereign(e)||drawRival(e)||drawLucianMorrow(e)){ctx.restore();return;}
   if(e.boss&&bossesArt.naturalWidth){
     const phase=e.attack?.phase;
     const moving=e.moving&&e.vy===0&&!phase;
@@ -2645,6 +2696,8 @@ function frame(now){
 tuneFinalChapter();
 const poundArt=new Image();
 const assetLoads=[
+  ()=>preload(campusBosses.Null.image,'null-blue.webp'),
+  ()=>preload(campusBosses.Bastion.image,'bastion-gold.webp'),
   ()=>preload(shadowSheet,"shadow-step.png"),
   ()=>preload(poundArt,"pound.png"),
   ...polishLoads(),...survivalLoads(),...refinementLoads(),
