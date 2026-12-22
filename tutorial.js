@@ -20,7 +20,7 @@ const lessons=[
  ['barrage','Flock barrage','Z × 2','Two fast taps. Give the flock a target.','Double-tap Z near bots','Tap Z twice within 0.3 seconds. Without nearby enemies the flock scatters. Practice replenishes lost crows.',r=>r.flock.some(b=>b.dive?.bomb)],
  ['fire','Fire crow','Shift','Send a burning crow toward the nearest bot.','Tap Shift','Tap either Shift key. A ready crow seeks a target and ignites on impact.',r=>r.flock.some(b=>b.fire?.phase==='flight')],
  ['rain','Crow rain','Hold Shift','Raise the flock. Now let the fire rain down.','Hold and release Shift','Hold Shift until crows hover above you, then release to rain them down. Allow time for crows to recharge.',r=>r.flock.some(b=>b.fire?.rain)],
- ['burst','Crow burst','Z + Space','Hold Z through your second jump. Keep Space down.','Charge and release a burst','Hold Z. Jump, then hold the second Space for at least half a second. Keep Z down and release Space to fire. Wait three seconds for full charge.',(r,t)=>t.burstDone],
+ ['burst','Crow burst','Z + Space','Hold Z through your second jump. Keep Space down.','Charge and release a burst','Hold Z. Jump, then hold the second Space for at least half a second. Keep Z down and release Space to fire. Wait three seconds for full charge. With 50 living crows, the flock takes half damage. At 100%, release Space to draw them into X for 10 seconds of invulnerable hovering. Steer left or right and hold Down to descend.',(r,t)=>t.burstDone],
  ['blink','Shadow step','← × 2 / → × 2','Double-tap a direction. Be there in a flash.','Teleport sideways','Tap Left or Right twice quickly. Bots near either end are stunned for one second. Platforms limit how far you can go.',r=>r.blink?.done&&!r.blink.card],
  ['run','Sprint','→ × 3','Three taps, then hold the last one.','Sprint','Triple-tap Left or Right quickly and keep the third press down. The second press teleports you.',r=>r.sprint&&Math.abs(r.vx)>305],
  ['anchor','Anchor step','Enter','Face a rooftop anchor. I’ll meet you up there.','Teleport to an anchor','Press Enter to teleport to the nearest anchor ahead. Turn around if you reach the last building.',r=>r.blink?.done&&r.blink.card],
@@ -259,10 +259,19 @@ function animateMove(canvas,now){
       r.x=200-77*Math.cos(phase);r.y=162-40*Math.cos(phase)**2;r.vx=212*Math.sin(phase);
     }
     if(has('guard','dive','barrage','fire','rain','burst')){
-      const n=has('fire','dive')?1:8;
+      const silver=id==='burst'&&Math.floor(now/2600)%2===1;
+      const n=silver?MAX_CROWS:has('fire','dive')?1:8;
       if(has('guard','burst'))r.x=200;
       r.crowGuard=id==='guard';
-      if(id==='burst'){
+      if(silver){
+        r.y=130;r.crowGuard=t<.4;
+        if(t<.4)r.crowBurst={started:r.time-t*8,face:1};
+        else if(t<.64)r.gather={start:r.time-(t-.4)/.24*COLLAPSE_TIME,face:1};
+        else{
+          r.silverUntil=r.time+10;
+          r.crowWaves=[{x:r.x,y:r.y-43,started:r.time-(t-.64)*2.6,echoes:[],silver:true,radius:500}];
+        }
+      }else if(id==='burst'){
         r.y=145;
         if(t<.35)r.crowBurst={started:r.time-t*8,face:1};
         else r.crowBurstPose={until:r.time+.43-(t-.35)*2.6,face:1};
@@ -270,7 +279,12 @@ function animateMove(canvas,now){
       for(let i=0;i<n;i++){
         const angle=i*2*Math.PI/n,dx=Math.cos(angle),dy=Math.sin(angle);
         const b={hp:1,primary:i===0,x:80+232*u+dx*35,y:48+77*u+dy*34};
-        if(id==='burst'){
+        if(silver){
+          if(t>=.64)continue;
+          const scale=t<.4?1:gatherRadius((t-.4)/.24);
+          const [x,y]=burstFormation(r,i,n);
+          b.x=r.x+(x-r.x)*scale;b.y=r.y-43+(y-r.y+43)*scale;
+        }else if(id==='burst'){
           b.x=r.x+dx*(48+150*u);b.y=r.y-43+dy*(48+150*u);
           if(t>=.35)b.nova={angle};
         }

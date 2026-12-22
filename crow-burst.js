@@ -43,6 +43,7 @@ function releaseCrowBurst(r){
   const power=crowBurstProgress(r),face=r.crowBurst.face;
   cancelCrowBurst(r);
   if(!birds.length)return false;
+  if(power===1&&silverReady(r))return gatherFlock(r);
   const x=r.x,y=r.y-43;
   const wave={x,y,power,face,started:r.time,radius:crowBurstCoverage(r,x,y)*(.42+.58*power),hit:new Set(),echoes:[]};
   r.crowWaves??=[];
@@ -110,16 +111,21 @@ function burstFormation(r,index,count){
   return [r.x+Math.cos(angle)*68,r.y-43+Math.sin(angle)*58];
 }
 function drawCrowBurstPose(r){
-  const charging=r.crowBurst;
+  const charging=r.crowBurst||r.gather;
+  const dark=charging&&(r.gather||silverReady(r));
   const releasing=r.crowBurstPose?.until>r.time;
   if(!charging&&!releasing)return false;
-  const progress=charging?crowBurstProgress(r):1;
+  const progress=r.crowBurst?crowBurstProgress(r):1;
   ctx.save();
   const cx=r.x,cy=r.y-43;
   const size=charging?42+progress*47:91;
   const glow=ctx.createRadialGradient(cx,cy,2,cx,cy,size);
+  if(dark&&progress>.48){
+    glow.addColorStop(0,'#06020b');glow.addColorStop(.44,'#26053c');glow.addColorStop(.7,'#9436fb');glow.addColorStop(1,'#7c21ff00');
+  }else{
   glow.addColorStop(0,charging?'#fff6f0':'#ffffff');
   glow.addColorStop(.37,'rgba(255,'+Math.round(56+192*progress)+','+Math.round(44+174*progress)+',.67)');glow.addColorStop(1,'#ff193100');
+  }
   ctx.globalAlpha=charging?.45+progress*.42:clamp((r.crowBurstPose.until-r.time)*2.4,0,1);
   ctx.fillStyle=glow;ctx.fillRect(cx-size,cy-size,size*2,size*2);
   ctx.globalAlpha=1;
@@ -174,11 +180,135 @@ function drawCrowBurstWaves(r){
     const age=r.time-wave.started, radius=Math.min(wave.radius,Math.max(4,(age-.045)*CROW_BURST_SPEED));
     ctx.save();
     ctx.globalAlpha=clamp(1-radius/(wave.radius+70),.12,.9);
-    ctx.shadowColor='#ff3e57';ctx.shadowBlur=16;
-    for(const [offset,color,width] of [[0,'#fef7f3',4],[-17,'#ff444d',3],[-34,'#ffe7d7',1.5]]){
+    ctx.shadowColor=wave.silver?'#ac51ff':'#ff3e57';ctx.shadowBlur=16;
+    if(wave.silver&&age<.32)silverArcs(wave.x,wave.y,radius,r.time,1-age/.32);
+    for(const [offset,color,width] of [[0,'#fef7f3',4],[-17,wave.silver?'#932bff':'#ff444d',3],[-34,wave.silver?'#160525':'#ffe7d7',1.5]]){
       ctx.strokeStyle=color;ctx.lineWidth=width;
       ctx.beginPath();ctx.arc(wave.x,wave.y,Math.max(3,radius+offset),0,Math.PI*2);ctx.stroke();
     }
     ctx.restore();
   }
+}
+
+// The charge, collapse and protection all use gameplay time, so pause freezes them.
+const silverX=new Image(), COLLAPSE_TIME=.62;
+function fullFlock(r){
+  return r.flock.length>=MAX_CROWS&&r.flock.filter(b=>b.hp>0).length>=MAX_CROWS;
+}
+function silverReady(r){return profile.avatar!=='emmy'&&fullFlock(r);}
+function silverActive(r){return r.time<r.silverUntil;}
+function gatherFlock(r){
+  r.gather={start:r.time,face:r.face};
+  r.vx=r.vy=0;
+  r.fireHold=r.crowTapAt=null;
+  for(const b of r.flock)b.dive=b.fire=b.nova=null;
+  return true;
+}
+function gatherRadius(t){
+  return t<.38?1+1.15*Math.sin(t/.38*Math.PI/2):2.15*Math.cos((t-.38)/.62*Math.PI/2);
+}
+function updateGather(r){
+  const elapsed=r.time-r.gather.start;
+  if(elapsed<COLLAPSE_TIME){
+    const birds=r.flock.filter(b=>b.hp>0),scale=gatherRadius(elapsed/COLLAPSE_TIME);
+    birds.forEach((b,i)=>{
+      const [x,y]=burstFormation(r,i,birds.length);
+      b.x=r.x+(x-r.x)*scale;b.y=r.y-43+(y-r.y+43)*scale;
+    });
+    return;
+  }
+  const x=r.x,y=r.y-43;
+  r.gather=null;r.silverUntil=r.time+10;
+  r.comboJump=false;r.holdDown=0;
+  r.crowWaves??=[];
+  r.crowWaves.push({x,y,started:r.time,power:1,face:r.face,silver:true,
+    radius:crowBurstCoverage(r,x,y),hit:new Set(),echoes:[]});
+  for(const b of r.flock){b.x=x;b.y=y;b.readyAt=r.time+.45;}
+  for(const color of ['#11051d','#ad42ff','#ffffff'])burst(x,y,color,21);
+  sound('burst');
+}
+
+function silverArcs(x,y,radius,time,strength){
+  ctx.save();ctx.translate(x,y);
+  ctx.globalAlpha*=strength;
+  const tick=Math.floor(time*23);
+  for(let j=0;j<5;j++){
+    const points=[];
+    for(let k=0;k<8;k++){
+      const angle=j*1.257+time*2+k*.112;
+      const d=radius*(.9+.17*Math.sin(tick*7+j*83+k*15));
+      points.push([Math.cos(angle)*d,Math.sin(angle)*d]);
+    }
+    line('#100619',5,...points);
+    line('#a044ff',3,...points);
+    line('#fff',1,...points.slice(1,6));
+    const [sx,sy]=points[6];
+    line(['#fff','#bc66ff','#100619'][j%3],2,[sx,sy],[sx*1.18,sy*1.18]);
+  }
+  ctx.restore();
+}
+function drawSilverCharge(r){
+  const p=r.gather?1:crowBurstProgress(r),shade=clamp((p-.42)/.58,0,1);
+  const x=r.x,y=r.y-43;
+  if(shade)silverArcs(x,y,r.gather?Math.max(8,65*gatherRadius((r.time-r.gather.start)/COLLAPSE_TIME)):64,r.time,shade);
+  if(r.gather)return;
+  const top=y+79;
+  ctx.save();
+  ctx.shadowColor='#ab50ff';ctx.shadowBlur=7;
+  box(x-49,top-1,98,9,'#0b0616','#e4c3ff');
+  box(x-47,top+1,94*p,5,'#ff634b',null);
+  ctx.globalAlpha=shade;
+  const fill=ctx.createLinearGradient(x-47,0,x+47,0);
+  fill.addColorStop(0,'#160722');fill.addColorStop(.55,'#7224cc');fill.addColorStop(1,'#d19bff');
+  ctx.fillStyle=fill;ctx.fillRect(x-47,top+1,94*p,5);
+  for(let i=0;i<4;i++){
+    const a=x-47+((i*.25+r.time*1.4)%1)*90*p;
+    line('#fff',1,[a,top+6],[a+3,top+1]);
+  }
+  ctx.restore();
+}
+function silverFlame(r){
+  ctx.save();ctx.translate(r.x,r.y-44);
+  const glow=ctx.createRadialGradient(0,0,5,0,0,95);
+  glow.addColorStop(0,'#fff');glow.addColorStop(.42,'#ce8affcc');glow.addColorStop(1,'#742bff00');
+  ctx.fillStyle=glow;ctx.fillRect(-95,-95,190,190);
+  for(let layer=0;layer<3;layer++){
+    ctx.fillStyle=['#150621db','#9c39ffdb','#f6efffdf'][layer];
+    ctx.beginPath();
+    const w=51-layer*8;
+    ctx.moveTo(-w,8);
+    for(let j=0;j<13;j++){
+      const f=(j+.5)/13,x=(2*f-1)*w,h=Math.sin(f*Math.PI);
+      const tip=-15-h*(83-layer*16+18*Math.sin(r.time*19+j*7+layer));
+      ctx.lineTo(x+Math.sin(r.time*12+j)*9,tip);
+      ctx.lineTo(x+w/13,tip+22+12*h);
+    }
+    ctx.bezierCurveTo(w,77,-w,77,-w,8);ctx.fill();
+  }
+  ctx.restore();
+}
+function drawSilverX(r){
+  silverFlame(r);
+  const action=r.attack||r.throwAnim||r.crawling||r.slam||r.grapple||r.climbing||r.flagPose||r.crowBurst;
+  if(action||!silverX.naturalWidth){
+    drawPlayer(r);
+    // Preserve weapon and limb animation beneath the transformed head.
+    if(silverX.naturalWidth&&(r.attack||r.throwAnim)&&!r.grapple&&!r.climbing){
+      const low=r.attack?.low||r.throwAnim?.low;
+      const reach=r.attack?.landed||r.throwAnim?.released;
+      ctx.save();ctx.translate(r.x,r.y);ctx.scale(r.attack?.face||r.throwAnim?.face||r.face,1);
+      ctx.shadowColor='#fff';ctx.shadowBlur=5;
+      ctx.drawImage(silverX,0,0,192,68,(reach?5:0)-32,low?-62:-94,74,26);
+      ctx.restore();
+    }
+  }
+  else{
+    ctx.save();ctx.translate(r.x,r.y-5+Math.sin(r.time*5)*3);ctx.scale(r.face,1);
+    ctx.shadowColor='#fff';ctx.shadowBlur=9;
+    ctx.drawImage(silverX,-37,-101,74,111);
+    ctx.shadowBlur=5;
+    line('#fff',1.6,[1,-81],[4,-80]);
+    ctx.restore();
+  }
+  silverArcs(r.x,r.y-44,62+4*Math.sin(r.time*10),r.time,.95);
 }
