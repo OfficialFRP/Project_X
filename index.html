@@ -435,7 +435,19 @@ const creditImages=[new Image(),new Image()];
 const titleArt=new Image(), marrMotion=new Image();
 const titleArtPath="opening-title-command.webp?v=motor";
 const creditMusic=typeof Audio==='function'?new Audio():null;
-function preload(image,url){return new Promise(resolve=>{image.onload=resolve;image.onerror=resolve;image.src=url;});}
+function preload(image,url){
+  return new Promise(resolve=>{
+    // Let slow images finish in the background without blocking the title screen.
+    const done=()=>{
+      clearTimeout(timer);
+      image.onload=image.onerror=null;
+      resolve();
+    };
+    const timer=setTimeout(done,12000);
+    image.onload=image.onerror=done;
+    image.src=url;
+  });
+}
 let audioBus, noiseBuffer, musicClock=0, musicBeat=0, audioScene='';
 function unlockAudio(){
   if(!audio&&window.AudioContext){
@@ -579,7 +591,7 @@ function show(view){
     if(view==='pause-shop')paintSkinPreviews();
   } else if(view==='paused'){
     mode='paused';
-    panel.innerHTML='<h2>Paused</h2>'+avatarPicker()+'<nav><button data-go="resume" class="primary">Resume</button><button data-go="pause-shop">Shop & Skins</button><button data-go="end">End Run</button><button data-go="crow-auto">Crow auto-attack '+(profile.crowAuto?'On':'Off')+' </button></nav>';
+    panel.innerHTML='<h2>Paused</h2>'+avatarPicker()+'<nav><button data-go="resume" class="primary">Resume</button><button data-go="pause-shop">Shop & Skins</button><button data-go="end">End Run</button></nav>';
   } else if(view==='result'){
     mode='result';
     panel.innerHTML='<p class="tag">'+(run.story?'Story Mode · '+chapters[run.story.index].title:run.survival?'Survival · Wave '+run.survival.wave+' / '+SURVIVAL_ROUNDS:'Free Run')+'</p><h2>'+run.reason+'</h2>'+survivalResultTime(run)+'<p>'+run.distance+' m · '+run.defeated+' defeated · '+run.bossDefeated+' mini-bosses · $'+run.cash+' banked</p><nav><button class="primary" data-go="retry">Run Again</button><button data-go="menu">Main Menu</button><button data-go="shop">Shop</button></nav>';
@@ -792,7 +804,6 @@ $('panel').addEventListener('click',event=>{
   else if(target==='next-chapter'&&page==='transition')beginStory(run.story.index+1);
   else if(target==='resume')resume();
   else if(target==='end')finish('Run ended');
-  else if(target==='crow-auto'){profile.crowAuto=!profile.crowAuto;save();show('paused');}
   else if(target==='menu'&&['unlocks','characters','board'].includes(page))show('options');
   else if(target==='sound'){profile.sound=!profile.sound;save();show('menu');}
   else {clearTimeout(creditTimer);if(target==='menu'){pendingChapter=null;pendingSurvival=false;}show(target);}
@@ -2837,8 +2848,8 @@ setupPractice();
 tuneFinalChapter();
 const poundArt=new Image();
 const assetLoads=[
-  preload(silverX,'silver-x.webp'),
-  preload(crouchArt,'x-crouch.webp'),
+  ()=>preload(silverX,'silver-x.webp'),
+  ()=>preload(crouchArt,'x-crouch.webp'),
   ()=>preload(campusBosses.Null.image,'null-blue.webp'),
   ()=>preload(campusBosses.Bastion.image,'bastion-gold.webp'),
   ()=>preload(shadowSheet,"shadow-step.png"),
@@ -2873,7 +2884,8 @@ if(slots[slot]){applyKingUnlocks();if(payAchievements().amount>0||king())save();
 let loaded=0;
 $('loadingProgress').max=assetLoads.length;
 Promise.all(assetLoads.map(async load=>{
-  await load();
+  try{await load();}
+  catch(error){console.warn('Asset failed during startup',error);}
   $('loadingProgress').value=++loaded;
   $('loadingCount').textContent=loaded+' / '+assetLoads.length+' assets loaded';
 })).then(()=>credit());
