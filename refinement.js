@@ -72,6 +72,19 @@ function shellshockAI(enemy,dt){
 function drawRival(enemy){
   const row=enemy.kind.name==='Kiln'?0:enemy.kind.name==='Calder'?1:-1;
   if(row<0||!rivalArt.naturalWidth)return false;
+  if(row===0){
+    const phase=enemy.attack?.phase;
+    const punch=phase==='strike'||enemy.shotPose>.14;
+    const walking=enemy.moving&&!phase&&!enemy.vy&&!punch;
+    const step=enemy.travel/15;
+    const pose=punch?3:walking?[1,0,2,0][Math.floor(step)%4]:0;
+    ctx.save();
+    ctx.rotate(phase==='windup'?-.09:punch?.07:phase==='recover'?.035:0);
+    art(rivalArt,rivalFrames,pose,punch?12:0,walking?-Math.abs(Math.sin(step*Math.PI))*2:0,enemy.kind.height);
+    ctx.restore();
+    if(phase==='strike')drawBossStrike(enemy);
+    return true;
+  }
   const pose=enemy.attack?.phase==='strike'||enemy.shotPose>.14?3:enemy.moving?1+Math.floor(enemy.travel/15)%2:0;
   art(rivalArt,rivalFrames,row*4+pose,0,enemy.moving?-Math.abs(Math.sin(enemy.travel/10))*2:0,enemy.kind.height);
   if(enemy.attack?.phase==='strike')drawBossStrike(enemy);

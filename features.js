@@ -136,6 +136,9 @@ let rosterEntries=[];
 })();
 function rosterSprite(index){return namedSprite(rosterEntries[index]?.name);}
 function namedSprite(name){
+  const row=streetCastNames.indexOf(name);
+  if(row>=0&&streetCastArt.naturalWidth)return [streetCastArt,streetCastFrames,row*4];
+  if(name==='Kiln'&&rivalArt.naturalWidth)return [rivalArt,rivalFrames,0];
   if(name==='Archivist Marr'&&marrMotion.naturalWidth)return [marrMotion,[[0,0,209,205]],0];
   if(name===MORROW_NAME&&morrowSpriteArt.naturalWidth)return [morrowSpriteArt,morrowFrames,0];
   if(name==='The Red Sovereign')return [sovereignArt,sovereignFrames,0];
