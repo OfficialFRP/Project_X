@@ -220,7 +220,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="polish.js?v=speaker-portraits"></script>
 <script src="survival-art.js"></script>
 <script src="survival.js?v=300m-1"></script>
-<script src="refinement-art.js"></script>
+<script src="refinement-art.js?v=kiln-trim"></script>
 <script src="refinement.js?v=kiln3"></script>
 <script src="pacing.js?v=grip"></script>
 <script src="sovereign-fx.js?v=morrow"></script>
@@ -446,7 +446,7 @@ function playAudio(){
     }
   }
 }
-const controls='← → or A/D move · ↑ ↓ street depth · press ↑ again at back edge / Space jump · hold ↓ after jump 2+ to slam · release ↓ to move · jump from back edge or grapple for roofs · ↑ / W climb ladder · ↑ or Space multi-jump · S or press ↓ again at front edge to crouch · ↓↓ drop · G grapple two tiers up · Enter anchor teleport · ← / → twice teleport, three times run · B card (hold to charge) · T cycle owned decks · V punch · C kick · X weapon · Z tap swoop / hold block / double tap barrage or scatter when clear · Hold Z + hold second or later jump 0.5s for crow burst · Shift tap fire crow / hold and release crow rain · 1–4 equip / stow weapons · 5–8 decks · M mask · H cycle orbs · N use orb · E end run · P pause · F fullscreen';
+const controls='← → or A/D move · ↑ ↓ street depth · ↑ jump on ledges or at back edge · Space jump · hold ↓ after jump 2+ to slam · release ↓ to move · jump from back edge or grapple for roofs · ↑ / W climb ladder · ↑ or Space multi-jump · S or press ↓ again at front edge to crouch · ↓↓ drop · G grapple two tiers up · Enter anchor teleport · ← / → twice teleport, three times run · B card (hold to charge) · T cycle owned decks · V punch · C kick · X weapon · Z tap swoop / hold block / double tap barrage or scatter when clear · Hold Z + hold second or later jump 0.5s for crow burst · Shift tap fire crow / hold and release crow rain · 1–4 equip / stow weapons · 5–8 decks · M mask · H cycle orbs · N use orb · E end run · P pause · F fullscreen';
 function show(view){
   page=view;
   const panel=$('panel');
@@ -770,7 +770,7 @@ function press(code){
   if(horizontal)directionTap(run,horizontal);
   if(code==='Enter')beginStep(run,cardAnchor(run),true);
   if(code==='Space'||code==='ArrowUp'&&!run.grapple&&
-      (run.jumps>0||atBackEdge(run)&&!findLadder(run,-1)))jump(code);
+      (run.jumps>0||run.surface||atBackEdge(run)&&!findLadder(run,-1)))jump(code);
   if(code==='KeyB'&&(run.ammo>0||onMoon(run)))run.charge=run.time;
   if(code==='KeyV')swing('punch');
   if(code==='KeyC')swing('kick');
@@ -2129,7 +2129,7 @@ function drawEnemyBody(e){
       drawMarr(e,phase,bounce);
     }else{
     let image,frames,index,motion=false;
-    const baseIndex=bosses.indexOf(e.kind);
+    const baseIndex=bosses.findIndex(kind=>kind.name===e.kind.name);
     if(e.kind.newMain||e.kind.newSprite!==undefined){
       image=expansionArt;frames=expansionFrames;
       index=e.kind.newMain?(e.kind.demon?15:10)+e.kind.mainSprite-4:5+e.kind.newSprite;
@@ -2144,7 +2144,8 @@ function drawEnemyBody(e){
       const pose=phase==='windup'||e.vy<0?3:phase==='strike'||e.shotPose>.18?4:phase==='recover'||e.vy>0?5:moving?[1,0,2,0][Math.floor(e.travel/12)%4]:0;
       index=motion?baseIndex*6+pose:Math.max(0,baseIndex);
     }
-    const next=animatedBoss(e);
+    // Bastion's six shield poses already cover locomotion and combat.
+    const next=e.kind.name==='Bastion'?null:animatedBoss(e);
     if(next){
       if(!e.kind.newMain&&e.kind.newSprite===undefined)ctx.scale(-1,1);
       const blend=phase==='strike'?Math.min(1,(1-e.attack.left/e.kind.strikeTime)*5+.25):
