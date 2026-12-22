@@ -205,7 +205,7 @@ function buySupply(id){
   if(!Object.hasOwn(supplies,id))return;
   const item=supplies[id];
   if(!paused&&!(item.orb&&mode==='menu'&&page==='shop'))return;
-  if(!slots[slot]){show('saves');return;}
+  if(!run?.tutorial&&!slots[slot]){show('saves');return;}
   const cash=paused?run.cash:0;
   const price=king()?0:item.price;
   if(profile.cash+cash<price||item.orb&&orbStock(id)>=MAX_ORBS||

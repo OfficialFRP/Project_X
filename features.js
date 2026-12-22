@@ -68,7 +68,7 @@ function shoeShop(){
 }
 function buyShoe(i){
   const pair=jumpShoes[i];
-  if(!slots[slot]){show('saves');return;}
+  if(!run?.tutorial&&!slots[slot]){show('saves');return;}
   if(!pair||!shoeAvailable(i)||!profile.shoes.includes(i)&&profile.cash<pair.price)return;
   if(!profile.shoes.includes(i)){profile.cash-=pair.price;profile.shoes.push(i);}
   profile.shoe=i;
@@ -330,8 +330,9 @@ function speech(scene){
   const box=$('speech');
   const contextual={...scene,chapter:run.story?.index};
   const head=speakerHeadMarkup(scene.speaker);
-  box.innerHTML=(head||'<span aria-hidden="true"></span>')+'<div>'+storySlideNumber(contextual)+'<b>'+scene.speaker+'</b><p>'+scene.text+'</p>'+storySide(contextual)+'</div>';
+  box.innerHTML=(head||'<span aria-hidden="true"></span>')+'<div>'+(run.tutorial?'':storySlideNumber(contextual))+'<b>'+scene.speaker+'</b><p>'+scene.text+'</p>'+(run.tutorial?'':storySide(contextual))+'<small>Space / Enter / tap to skip</small></div>';
   drawDialoguePortraits(box);
   box.hidden=false;
-  run.speechUntil=run.time+5;
+  run.bubble=3;
+  for(const code of [...keys])release(code,true);
 }
