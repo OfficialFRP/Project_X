@@ -62,6 +62,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 #panel.title-screen{padding:0;align-content:stretch;justify-items:stretch;overflow:hidden;background:#0c0a1a;animation:title-in .55s ease-out both}
 .title-screen .title-key-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 
+.title-screen .arc-shade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:darken;opacity:.58}
 .title-screen::after{position:absolute;inset:0;content:"";background:linear-gradient(180deg,#0a061ab8,transparent 29%,transparent 77%,#0a061ac9);pointer-events:none}
 #panel.title-screen h1.project-title{position:absolute;z-index:1;top:6%;left:5%;margin:0;font-size:clamp(34px,6.5vw,90px)}
 .title-screen .title-start{position:absolute;z-index:1;bottom:13%;left:27%;background:transparent;border:0;text-shadow:0 2px 4px #050211,0 0 8px #050211;padding:.58em 1.05em;font-size:clamp(13px,1.55vw,20px)}
@@ -432,7 +433,7 @@ const weaponArt=new Image(), maskedWeaponArt=new Image(), profileArt=new Image()
 const alleyArt=new Image(), traversalArt=new Image(), bossesArt=new Image(), propDetailArt=new Image();
 const creditImages=[new Image(),new Image()];
 const titleArt=new Image(), marrMotion=new Image();
-const titleArtPath="opening-title-command.webp?v=quiet";
+const titleArtPath="opening-title-command.webp?v=motor";
 const creditMusic=typeof Audio==='function'?new Audio():null;
 function preload(image,url){return new Promise(resolve=>{image.onload=resolve;image.onerror=resolve;image.src=url;});}
 let audioBus, noiseBuffer, musicClock=0, musicBeat=0, audioScene='';
@@ -546,7 +547,14 @@ function show(view){
   } else if(view==='title'){
     mode='title';
     panel.className='title-screen';
-    panel.innerHTML=menuPlayerSummary()+'<img class="title-key-art" src="'+titleArtPath+'" alt="X carries a chainsaw at his side as enemies gather above him. Emmy reaches toward him, and Lucian Morrow turns aside with a rose."><h1 class="project-title">Project<span>_X</span></h1><button class="title-start" data-go="menu">Click anywhere to start</button>';
+    const arcShade=`<svg class="arc-shade" viewBox="0 0 1670 941" aria-hidden="true">
+      <defs><filter id="arcSoft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7"/></filter></defs>
+      <path filter="url(#arcSoft)" fill="none" stroke="#39204d" stroke-width="26" stroke-linecap="round"
+        d="M40 270 L64 268 L101 320 L149 345 M43 314 L90 317 L142 342 M87 263 L122 281 L157 296 L177 312 M121 249 L132 283 M157 247 L163 300"/>
+      <path opacity=".24" filter="url(#arcSoft)" fill="none" stroke="#41205b" stroke-width="60" stroke-linejoin="round"
+        d="M64 394 L142 487 L109 580 L145 644 L110 740 L134 838 L88 890 L330 894 M286 878 L269 779 L315 691 L263 632 L308 549 L259 502 L301 410 M134 416 L234 334 L274 437 L168 520 M235 681 L431 597"/>
+    </svg>`;
+    panel.innerHTML=menuPlayerSummary()+'<img class="title-key-art" src="'+titleArtPath+'" alt="X carries a chainsaw at his side as enemies gather above him. Emmy reaches toward him, and Lucian Morrow turns aside with a rose.">'+arcShade+'<h1 class="project-title">Project<span>_X</span></h1><button class="title-start" data-go="menu">Click anywhere to start</button>';
   } else if(view==='credits'){
     credit();
   } else if(view==='saves'){
