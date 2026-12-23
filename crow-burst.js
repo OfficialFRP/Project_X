@@ -67,6 +67,7 @@ function releaseCrowBurst(r){
 function crowBurstEnemyHit(enemy,wave){
   if(enemy.hp<=0||wave.hit.has(enemy))return;
   wave.hit.add(enemy);
+  trackAchievement('burstHit');
   const lethal=wave.power>=1&&!enemy.mainBoss;
   const damage=lethal?enemy.hp/Math.max(.001,playerDamageScale())+1:
     enemy.boss||enemy.mainBoss?85*8**wave.power:35+155*wave.power;

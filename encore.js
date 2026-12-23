@@ -1,3 +1,30 @@
+const skillTracks=[
+  ['blink','Vanishing Act',[3,10],n=>'Teleport '+n+' times'],
+  ['anchor','Express Route',[1,4],n=>'Teleport to an anchor '+n+' times'],
+  ['stun','Lights Out',[2,6],n=>'Stun '+n+' enemies by teleporting'],
+  ['surprise','Blind Side',[1,3],n=>'Land '+n+' melee hits on teleport-stunned enemies'],
+  ['stepKO','Gone in a Flash',[1,4],n=>'Score '+n+' KOs within 2 seconds of teleporting'],
+  ['double','Second Wind',[2,7],n=>'Double jump '+n+' times'],
+  ['airKO','Hang Time',[1,4],n=>'Score '+n+' KOs while airborne'],
+  ['punchkick','One Two',[1,3],n=>'Follow a punch hit with a kick hit within 3 seconds, '+n+' times'],
+  ['kickpunch','Reverse Combo',[1,3],n=>'Follow a kick hit with a punch hit within 3 seconds, '+n+' times'],
+  ['finish','Steel Finish',[1,3],n=>'Follow an unarmed hit with a weapon hit within 4 seconds, '+n+' times'],
+  ['low','Ankle Breaker',[2,5],n=>'Land '+n+' crouching melee hits'],
+  ['flurry','Crowd Control',[2,6],n=>'Score '+n+' follow-up KOs within 3 seconds of another KO'],
+  ['chargeHit','Stacked Deck',[2,6],n=>'Hit enemies with '+n+' charged cards'],
+  ['spread','Split Hand',[1,3],n=>'Hit multiple enemies with one charged card '+n+' times'],
+  ['weak','Read the Room',[1,3],n=>'Exploit '+n+' elemental weaknesses'],
+  ['mix','Sleight of Hand',[1,3],n=>'Land a melee hit within 4 seconds of a charged card hit '+n+' times'],
+  ['wing','Wingman',[1,4],n=>'Score '+n+' direct crow dive KOs'],
+  ['burstHit','Feather Storm',[2,6],n=>'Hit '+n+' enemies with Crow Burst'],
+  ['roof','High Stakes',[2,6],n=>'Defeat '+n+' Knife Stalkers or Crossbow Watchers'],
+  ['gunner','Disarmed',[2,5],n=>'Defeat '+n+' Armed Bullies'],
+  ['climber','No Way Up',[1,3],n=>'Hit climbing enemies '+n+' times'],
+  ['cloudOrb','Cloud Bank',[1,3],n=>'Collect '+n+' cloud orbs'],
+  ['chainArc','Live Circuit',[1,3],n=>'Hit multiple targets with charged B '+n+' times'],
+  ['shower','Cloudburst',[1,3],n=>'Hit enemies with '+n+' charged V storms'],
+  ['smash','Thunder Landing',[1,3],n=>'Hit enemies with '+n+' Electric Smashes']
+];
 const achievementTracks=[
   ['regular','Street Sweep',[5,15,35,75,150],n=>'Defeat '+n+' regular enemies'],
   ['ranged','Card Hunter',[3,10,25,50,100],n=>'Defeat '+n+' enemies with cards'],
@@ -10,6 +37,32 @@ const achievementTracks=[
   ['orb','Orb Tactician',[1,3,5,8,12],n=>'Activate '+n+' orbs'],
   ['boss','Boss Hunter',[1,2,4,6,12],n=>'Defeat '+n+' bosses']
 ];
+achievementTracks.push(...skillTracks);
+function meleeMilestones(r,attack,enemy){
+  const now=r.time,move=attack.type;
+  if(attack.low)trackAchievement('low');
+  if(enemy.blinkUntil>now)trackAchievement('surprise');
+  if(now-r.cardHitAt<=4){trackAchievement('mix');delete r.cardHitAt;}
+  if(attack.counted)return;
+  attack.counted=true;
+  const last=r.lastMove;
+  if(last&&last.move!=='weapon'){
+    if(move==='weapon'&&now-last.time<=4)trackAchievement('finish');
+    else if(move!=='weapon'&&move!==last.move&&now-last.time<=3)trackAchievement(last.move+move);
+  }
+  r.lastMove={move,time:now};
+}
+function combatMilestones(r,e,source){
+  if(e.climbRoute)trackAchievement('climber');
+  if(e.hp>0)return;
+  if(r.time-r.lastKO<=3)trackAchievement('flurry');
+  r.lastKO=r.time;
+  if(r.time-r.lastBlink<=2)trackAchievement('stepKO');
+  if(r.jumps>0&&!r.climbing)trackAchievement('airKO');
+  if(source==='crow')trackAchievement('wing');
+  if(e.kind.weapon)trackAchievement('roof');
+  if(e.kind===foes[1])trackAchievement('gunner');
+}
 const encoreAchievements=achievementTracks.flatMap(([id,name,steps,detail])=>steps.map((n,i)=>({
   id:'encore-'+id+'-'+n,name:name+' '+['I','II','III','IV','V'][i],detail:detail(n)+' in one run'
 })));

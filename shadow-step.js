@@ -57,6 +57,7 @@ function stunStepEnemies(r,b){
     const y=e.y+depth(e)-bodyHeight(e)/2;
     if(Math.hypot(e.x-b.x,y-b.y)<=radius ||
        Math.hypot(e.x-r.x,y-(r.y+depth(r)-37))<=radius){
+      trackAchievement('stun');e.blinkUntil=r.time+1;
       e.paralyzed=Math.max(e.paralyzed||0,1);
     }
   }
@@ -70,6 +71,9 @@ function tickStep(r){
     Object.assign(r,{x:t.x,y:t.y,depth:t.depth,surface:t.surface||null,dropPlatform:null,
       comboJump:false,holdDown:0,crawling:false,frontCrouch:false,knee:0,vy:0,vx:0});
     r.jumps=t.surface||r.y===street?0:Math.max(1,r.jumps);
+    r.lastBlink=r.time;
+    trackAchievement('blink');
+    if(b.card)trackAchievement('anchor');
     stunStepEnemies(r,b);
     b.done=true;r.trail.length=0;
     sound('release');

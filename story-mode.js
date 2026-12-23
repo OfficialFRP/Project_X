@@ -193,7 +193,7 @@ function enterStoryBoss(main,demon=false){
   const r=run,s=r.story,c=chapters[s.index],kind=demon?c.demonKind:main?c.boss:chapterMini(c);
   s.phase=main?'main':'mini';s.hazards.length=0;
   if(kind.name==='The Red Sovereign'){
-    s.soloFinal=true;
+    s.finalEncounter=true;
     s.supports=0;
     r.enemies.length=0;
     r.enemyShots.length=0;
@@ -204,8 +204,20 @@ function enterStoryBoss(main,demon=false){
   const boss=makeEnemy(kind,clearStreetPosition(Math.max(r.x+184,ahead),r.cam+60,r.cam+W+135),true);
   Object.assign(boss,{boss:true,mainBoss:main,demon,maxHp:kind.hp,travel:0,attack:null,cool:.95,areaAt:r.time+4.1});
   s.boss=boss;
+  if(isSovereign(boss)){
+    boss.finalBoss=true;
+    s.finalGroup=[boss];
+    const summons=[chapters[6].demonKind,chapters[7].demonKind,chapterMini(c)];
+    for(const [i,ally] of summons.entries()){
+      const x=clearStreetPosition(r.cam+W*(.12+i*.23),r.cam+40,r.cam+W-40);
+      const fighter=makeEnemy(ally,x,true);
+      Object.assign(fighter,{boss:true,mainBoss:!!ally.demon,demon:!!ally.demon,finalBoss:true,
+        maxHp:ally.hp,attack:null,cool:.65+i*.3,areaAt:r.time+1.6+i*.9,nextShot:r.time+1+i*.55});
+      s.finalGroup.push(fighter);
+    }
+  }
   if(!demon)boss.dialogueAt=r.time+5.6;
-  if(!s.soloFinal){
+  if(!s.finalEncounter){
     if(main){s.supportAt=r.time+1.65;s.supports=5;}
     else if(s.index>=6){s.supportAt=r.time+2.9;s.supports=2;}
   }
@@ -217,9 +229,15 @@ function enterStoryBoss(main,demon=false){
 }
 function onStoryKill(enemy){
   const r=run,s=r.story;
-  if(enemy.mainBoss){
+  if(enemy.finalBoss){
+    s.finalGroup=s.finalGroup.filter(e=>e.hp>0);
+    s.boss=s.finalGroup[0]||null;
+    if(s.boss)return;
+    s.finalGroup=null;
+  }
+  if(enemy.mainBoss||enemy.finalBoss){
     const chapter=chapters[s.index];
-    s.afterLoot=chapter.demonKind&&!enemy.demon?'transform':'clear';
+    s.afterLoot=chapter.demonKind&&!enemy.demon&&!enemy.finalBoss?'transform':'clear';
     if(s.afterLoot==='clear')s.completedAt=r.time;
     s.phase='loot';
     s.lootUntil=r.time+5;
@@ -227,7 +245,7 @@ function onStoryKill(enemy){
     r.notice={text:'Collect boss loot',t:5};
     s.boss=null;s.hazards.length=0;
     if(s.afterLoot==='transform')unlock('vessel');
-    if(enemy.demon)unlock('demon');
+    if(enemy.demon||enemy.finalBoss)unlock('demon');
     return;
   }
   if(enemy.boss){
@@ -265,7 +283,7 @@ function updateStory(){
       s.boss.dialogueAt=0;
     }
     if(s.supports>0&&r.time>=s.supportAt&&r.enemies.filter(enemy=>enemy.hp>0&&Math.abs(enemy.x-r.x)<540).length<5){
-      const kind=s.phase==='mini'?{...laterChapters[3+(s.index%2)].miniKind,hp:164,hit:25,lesser:true}:chapters[s.index].enemy;
+      const kind=s.phase==='mini'?{...laterChapters[3+(s.index%2)].miniKind,hp:boosted(164),hit:boosted(25),lesser:true}:chapters[s.index].enemy;
       const x=clearStreetPosition(r.cam+W-58,r.cam+45,r.cam+W+55);
       r.enemies.push(makeEnemy(kind,x,Boolean(kind.gun)));
       s.supports--;s.supportAt=r.time+3.2;
@@ -278,7 +296,7 @@ function mainBossHazard(enemy,dt){
   const r=run,hazards=runHazards(r);
   if(!hazards)return;
   if(r.time>=enemy.areaAt){
-    enemy.areaAt=r.time+(isSovereign(enemy)?sovereignRage(enemy)?3.4:4.35:4.6);
+    enemy.areaAt=r.time+(isSovereign(enemy)?sovereignRage(enemy)?3.4:4.35:4.6)/ENEMY_BOOST;
     const style=enemy.kind.mainSprite%4;
     const pattern=style===0?[[0,115,.72,.65]]:style===1?[[-104,78,.78,.38],[104,78,.97,.38]]:
       style===2?[[0,93,.57,.32],[-130,61,.88,.32]]:[[-146,67,.78,.40],[0,67,.98,.40],[146,67,1.18,.40]];
@@ -287,7 +305,7 @@ function mainBossHazard(enemy,dt){
       const x=clamp(r.x+offset,r.cam+30,r.cam+W-30);
       const sovereign=isSovereign(enemy);
       const windup=sovereign?left*.9:left;
-      hazards.push({x,y:sovereign?sovereignGroundAt(r,x):clamp(r.y,-125,street),width,left:windup,windup,hot,hit:false,owner:enemy});
+      hazards.push({x,y:sovereign?sovereignGroundAt(r,x):clamp(r.y,-125,street),width:width*ENEMY_BOOST,left:windup,windup,hot,hit:false,owner:enemy});
     }
   }
 }
@@ -340,6 +358,7 @@ function drawStoryHazards(){
 function storyObjective(s){
   if(s.phase==='loot')return 'Collect boss loot · '+Math.max(0,Math.ceil(s.lootUntil-run.time))+'s';
   if(s.phase==='mini')return 'Defeat '+chapterMini(chapters[s.index]).name;
+  if(s.finalGroup)return 'Defeat the final bosses · '+s.finalGroup.length+' left';
   if(s.phase==='main')return 'Defeat '+(s.boss?.kind.name||chapters[s.index].boss.name);
   return (chapterLayouts[s.index]?.sections[s.section-1]||chapters[s.index].district)+' · Core '+s.cores+'/'+CORES_PER_BOSS+' · Next drop '+(CORE_KOS-s.kills%CORE_KOS)+' KOs';
 }

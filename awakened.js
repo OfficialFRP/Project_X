@@ -41,6 +41,7 @@ function awRelease(r,cancel){
   r.arcStart=null;
   if(cancel||!silverActive(r))return;
   const list=[...new Set(awTargets(r,heavy))];
+  if(heavy&&list.length>1)trackAchievement('chainArc');
   let from=[r.x,r.y+depth(r)-65],first=true;
   r.handPose=r.time+.27;
   while(list.length){
@@ -74,7 +75,9 @@ function tickAwakened(r){
       }
       sound('burst');burst(x,y-5,'#b383ff',28);
       // Snapshot before boss deaths change the active encounter.
-      for(const e of new Set(awTargets(r,true)))awHit(r,e,true,true);
+      const victims=new Set(awTargets(r,true));
+      if(victims.size)trackAchievement('smash');
+      for(const e of victims)awHit(r,e,true,true);
     }
     if(age>=.26){
       r.thunderDive=null;
@@ -238,6 +241,7 @@ function releaseSky(r,cancel){
       bolts.push({to,from:[to[0]+rand(-135,135),r.camY-18],delay:i*.118+rand(0,.056),seed:rand(0,999)});
     }
   }
+  if(targets.length)trackAchievement('shower');
   awEffect(r,'shower',{x:r.x,y:r.y+depth(r)-45,bolts,radius:crowBurstCoverage(r,r.x,r.y-45)});
   for(const e of targets)awHit(r,e,true,true);
   sound('burst');

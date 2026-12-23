@@ -164,6 +164,7 @@ function playerDamageScale(){
 }
 function enemyTempo(){const kind=activeOrb(run);return kind==='blue'?.48:kind==='green'?1.3:1;}
 function enemyShotInterval(seconds){
+  seconds/=ENEMY_BOOST;
   const kind=activeOrb(run);
   return kind==='green'?seconds/1.5:kind==='blue'?seconds*1.6:seconds;
 }
@@ -197,9 +198,9 @@ function suppliesShop(paused){
       const use=item.orb&&paused?'<button data-use-orb="'+id+'" '+(!orbStock(id)||orbActive(run)?'disabled':'')+'>Use '+item.label+' orb</button>':'';
       const icon=item.art<=4?supplyIcons[item.art]:elementOrbIcons[item.art-5];
       return '<article style="--deck:#92daff"><b>'+item.name+'</b><img class="shop-sprite" src="'+icon+'" alt="'+item.name+'">'+
-        '<small>'+item.description+'</small>'+(item.orb?'<small>Carrying '+orbStock(id)+'/'+MAX_ORBS+'</small>':'')+
+        '<small>'+item.description+' · $'+item.price+'</small>'+(item.orb?'<small>Carrying '+orbStock(id)+'/'+MAX_ORBS+'</small>':'')+
         '<button data-supply="'+id+'" '+(full||!free&&total<item.price?'disabled':'')+'>'+
-        (full?(item.orb?'Inventory full':'Health full'):free?(item.orb?'Take orb':'Use free'):(item.orb?'Buy $':'Buy & Use $')+item.price)+'</button>'+use+'</article>';
+        (full?(item.orb?'Inventory full':'Health full'):free?(item.orb?'Take orb':'Use free'):(item.orb?'Buy':'Buy & Use'))+'</button>'+use+'</article>';
     }).join('')+'</div></div>';
 }
 function buySupply(id){

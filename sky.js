@@ -109,6 +109,7 @@ function collectSkyLoot(r,item){
   if(!canReachSky())return false;
   if(item.type==='sky-orb'){
     if(!skyOrbReady(r,item)||orbStock(item.orb)>=MAX_ORBS)return false;
+    trackAchievement('cloudOrb');
     r.skyOrbTimers??=new Map();
     r.skyOrbTimers.set(item.key,r.time+3);
     setOrbStock(item.orb,orbStock(item.orb)+1);

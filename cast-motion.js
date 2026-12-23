@@ -57,7 +57,9 @@ function drawSkyRelease(r){
 // Each tier connects its foot to the roof immediately above it.
 function pursueLadder(e,dt){
   const r=run;
+  if(e.kind.weapon&&e.home)return false;
   if(e.kind.name!=='Armed bully'&&climbRows[e.kind.name]===undefined)return false;
+  dt*=ENEMY_BOOST;
   let route=e.climbRoute;
   if(!route){
     if(e.vy||e.shotPose>0||e.followShot)return false;

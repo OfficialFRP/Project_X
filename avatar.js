@@ -148,7 +148,7 @@ function avatarPose(r){
 function updatePatrol(enemy,dt){
   const r=run, dx=r.x-enemy.x, dy=Math.abs(r.y-enemy.y);
   const level=challenge();
-  const sight=(enemy.gun?650:360)*level.sight*(activeOrb(r)==='green'?1.24:1);
+  const sight=(enemy.gun?650:360)*ENEMY_BOOST*level.sight*(activeOrb(r)==='green'?1.24:1);
   const height=enemy.home?118:105;
   if(r.survival||Math.abs(dx)<sight&&dy<height)enemy.alert=1.35*level.sight;
   else enemy.alert=Math.max(0,enemy.alert-dt);
@@ -163,7 +163,7 @@ function updatePatrol(enemy,dt){
     if(aligned(enemy,r)&&Math.abs(dx)<reach&&dy<43&&enemy.cool<=0){
       if(damageX(enemy.kind.hit,enemy.x))r.cash=Math.max(0,r.cash-(enemy.kind.steal||0));
       enemy.meleePose=.24;
-      enemy.cool=level.interval;
+      enemy.cool=level.interval/ENEMY_BOOST;
     }
     direction=Math.abs(dx)>(enemy.gun?160:reach-9)?enemy.face:0;
     speed=enemy.kind.speed*level.speed;

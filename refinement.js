@@ -4,8 +4,11 @@ const refinementLoads=()=>[()=>preload(rivalArt,rivalAsset)];
 function chargedCardImpact(shot,x,y,direct){
   const deck=shot.deck??profile.deck, radius=cardRadius[deck];
   const targets=activeEnemies().filter(e=>e.hp>0&&(e===direct||Math.hypot(e.x-x,clamp(y,e.y-bodyHeight(e),e.y)-y)<=radius));
+  if(targets.length){trackAchievement('chargeHit');run.cardHitAt=run.time;}
+  if(targets.length>1)trackAchievement('spread');
   for(const enemy of targets){
     const weak=enemy.kind.weakness===deck;
+    if(weak)trackAchievement('weak');
     strike(enemy,weak?95:enemy===direct?44:32);
     if(enemy.hp<=0)continue;
     if(weak)run.notice={text:'Weakness hit · '+decks[deck].power,t:1.45};
@@ -92,6 +95,7 @@ function drawRival(enemy){
 }
 function sameSovereignDamage(enemy){return Math.round(enemy.kind.hit*1.25);}
 function updateRangedSovereign(enemy,dt){
+  dt*=ENEMY_BOOST;
   const r=run, rage=sovereignRage(enemy),dx=r.x-enemy.x, dy=r.y-enemy.y;
   if(r.y<=SOVEREIGN_RETREAT_LINE)enemy.retreating=true;
   else if(r.y>SOVEREIGN_RETREAT_LINE+150)enemy.retreating=false;
@@ -126,7 +130,7 @@ function updateRangedSovereign(enemy,dt){
     enemy.travel+=Math.abs(enemy.steerX*dt);
     if(yGoal===street&&enemy.y>street-8)enemy.y=street;
   }else moveEnemy(enemy,enemy.steerX*dt,dt);
-  if(close&&!enemy.approachHit&&Math.hypot(dx,dy)<167){
+  if(close&&!enemy.approachHit&&Math.hypot(dx,dy)<167*ENEMY_BOOST){
     enemy.approachHit=true;enemy.airStrikeUntil=r.time+.35;
     damageX(sameSovereignDamage(enemy),enemy.x);
     r.fx.push({x:r.x,y:r.y-40,t:.48,blast:3,size:105,centered:true});
@@ -134,7 +138,7 @@ function updateRangedSovereign(enemy,dt){
   if(!enemy.retreating&&!sovereignAttackBusy(enemy)&&r.time>=enemy.nextShot&&Math.hypot(dx,dy)<1350){
     enemy.cast={at:r.time,kind:(enemy.castCount??0)%2,released:false};
     enemy.castCount=(enemy.castCount??0)+1;
-    enemy.nextShot=r.time+(rage?2.5:3.25);
+    enemy.nextShot=r.time+(rage?2.5:3.25)/ENEMY_BOOST;
   }
   if(enemy.cast&&r.time-enemy.cast.at>.39&&!enemy.cast.released){
     enemy.cast.released=true;

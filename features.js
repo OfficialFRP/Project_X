@@ -61,9 +61,9 @@ function jumpLimit(){return jumpShoes[profile.shoe]?.jumps??1;}
 function shoeShop(){
   return '<h3>Jump Shoes</h3><div class="decks">'+jumpShoes.map((pair,i)=>{
     const owned=profile.shoes.includes(i),available=shoeAvailable(i);
-    const info=i===5&&!profile.shoes.includes(4)?'Requires Skyline Pro':'Clear '+pair.chapter+' chapter'+(pair.chapter===1?'':'s');
-    const label=profile.shoe===i?'Equipped':owned?'Equip':available?'Buy $'+pair.price:info;
-    return '<article style="--deck:#a8edff"><b>'+pair.name+'</b>'+shopSprite(i+8,pair.name)+'<small>'+(Number.isFinite(pair.jumps)?pair.jumps+' jump'+(pair.jumps===1?'':'s'):'Unlimited jumps')+'</small><button data-shoe="'+i+'" '+(profile.shoe===i||!available?'disabled':'')+'>'+label+'</button></article>';
+    const info='Clear '+pair.chapter+' chapter'+(pair.chapter===1?'':'s')+(i===5?' and own Skyline Pro':'');
+    const label=profile.shoe===i?'Equipped':owned?'Equip':available?'Buy':'Locked';
+    return '<article style="--deck:#a8edff"><b>'+pair.name+'</b>'+shopSprite(i+8,pair.name)+'<small>'+(Number.isFinite(pair.jumps)?pair.jumps+' jump'+(pair.jumps===1?'':'s'):'Unlimited jumps')+' · $'+pair.price+'</small>'+(i?'<small>'+info+'</small>':'')+'<button data-shoe="'+i+'" '+(profile.shoe===i||!available?'disabled':'')+'>'+label+'</button></article>';
   }).join('')+'</div>';
 }
 function buyShoe(i){
@@ -80,8 +80,8 @@ function skinList(){
   return '<div class="skin-grid">'+skins.map((skin,i)=>{
     if(skin.retired)return '';
     const unlocked=skinUnlocked(i), extra=extraSkins[i-3], reward=rewardSkins[i-8];
-    const rule=reward?'Earn '+achievements.find(a=>a.id===reward.achievement).name:extra?'Clear '+extra.chapter+' chapter'+(extra.chapter===1?'':'s'):i===1?'Travel 100 m':i===2?'Own all decks':'Starter outfit';
-    return '<article><button class="portrait-button" data-view-skin="'+i+'" aria-label="View '+skin.name+'"><canvas class="portrait" data-skin-portrait="'+i+'" width="144" height="138" aria-hidden="true"></canvas></button><b>'+skin.name+'</b><small>'+((extra||reward)?.description||rule)+'</small><small>'+(unlocked?'Unlocked':rule)+'</small><button data-skin="'+i+'" '+(!unlocked||profile.skin===i?'disabled':'')+'>'+(profile.skin===i?'Equipped':unlocked?'Equip':'Locked')+'</button></article>';
+    const rule=reward?'Achievement · '+achievements.find(a=>a.id===reward.achievement).name:extra?'Clear '+extra.chapter+' chapter'+(extra.chapter===1?'':'s'):i===1?'Travel 100 m':i===2?'Own all decks':'Starter outfit';
+    return '<article><button class="portrait-button" data-view-skin="'+i+'" aria-label="View '+skin.name+'"><canvas class="portrait" data-skin-portrait="'+i+'" width="144" height="138" aria-hidden="true"></canvas></button><b>'+skin.name+'</b><small>'+((extra||reward)?.description||rule)+'</small><small>'+(unlocked?'Unlocked · ':'')+rule+'</small><button data-skin="'+i+'" '+(!unlocked||profile.skin===i?'disabled':'')+'>'+(profile.skin===i?'Equipped':unlocked?'Equip':'Locked')+'</button></article>';
   }).join('')+'</div>';
 }
 function thumbnail(canvas,image,frames,index,filter='none',smooth=false){
