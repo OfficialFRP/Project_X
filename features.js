@@ -235,23 +235,45 @@ const extraScenes=[
  {speaker:'Emmy',text:'You came back. Now we get to decide what happens next.',panel:7}
 ];
 function dialoguePortrait(name){
-  return fullAnimePortrait(name)||namedSprite(name);
+  // The informant uses the lookout's binoculars sprite. Use its matching portrait.
+  return fullAnimePortrait(name==='Informant'?'Alley lookout':name)||namedSprite(name);
 }
 function speakerHeadMarkup(speaker){
   const name=speaker.split(',')[0];
   if(!dialoguePortrait(name))return '';
-  return '<canvas class="speaker-head" width="96" height="96" data-speaker-head="'+name+'" aria-hidden="true"></canvas>';
+  return '<canvas class="speaker-head" width="144" height="144" data-speaker-head="'+name+'" aria-hidden="true"></canvas>';
 }
 function renderSpeakerHead(canvas,name){
   const portrait=dialoguePortrait(name);
   if(!portrait?.[0].naturalWidth)return false;
   const [image,frames,index]=portrait;
   const [x,y,width,height]=frames[index];
-  const crop=Math.min(width,height*.36);
-  const center=name==='Warden Knox'?.535:name==='Archivist Marr'?.515:.5;
-  const sx=x+clamp(width*center-crop/2,0,width-crop);
+  // Face center and crop size in the original artwork, including off-center profiles.
+  const [center,portion]=({
+    'The Drowned Voice':[.72,.32],
+    'The Bellwing':[.68,.32],
+    'The Red Sovereign':[.54,.40],
+    'Warden Knox':[.535,.31],
+    'Archivist Marr':[.53,.31],
+    'Lucian Morrow':[.55,.31],
+    'X':[.56,.32],
+    'Emmy':[.56,.32],
+    'Kiln':[.595,.33],
+    'Rime':[.61,.34],
+    'Seraph':[.56,.33],
+    'Calder':[.55,.32],
+    'Bastion':[.58,.34],
+    'Diver Harker':[.55,.32],
+    'Engineer Cairn':[.55,.32],
+    'Prelate Vesper':[.55,.32],
+    'Informant':[.53,.32]
+  })[name]||[.5,.32];
+  const crop=Math.min(width,Math.round(height*portion));
+  const sx=x+clamp(Math.round(width*center-crop/2),0,width-crop);
   const context=canvas.getContext('2d');
   context.clearRect(0,0,canvas.width,canvas.height);
+  context.imageSmoothingEnabled=true;
+  context.imageSmoothingQuality='high';
   context.drawImage(image,sx,y,crop,crop,0,0,canvas.width,canvas.height);
   return true;
 }
