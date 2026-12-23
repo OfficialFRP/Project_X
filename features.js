@@ -226,9 +226,9 @@ function openSpriteViewer(name,[image,frames,index,filter='none'],smooth=false){
 }
 const extraScenes=[
  {speaker:'Emmy',text:'I’m not asking you to forget who you were. I’m asking you what you’re going to do next.',panel:0},
- {speaker:'X',text:'She hid a freight receipt where she knew I’d look. She’s still fighting them from the inside.',panel:1},
+ {speaker:'X',text:'She circled a shipment number. If I can find the matching crate, I can trace her route.',panel:1},
  {speaker:'Lucian Morrow',text:'Rime screened the shipment. If you want the woman, the docks have already filed her transfer.',panel:2},
- {speaker:'Calder',text:'Kiln keeps the harbor. The receipt you’re holding leads to Seraph’s theatre district.',panel:3},
+ {speaker:'Calder',text:'So you got past Kiln. Look at the receipt. That’s Seraph’s seal.',panel:3},
  {speaker:'Seraph',text:'Emmy got people out through the service hall. Null has the last access log.',panel:4},
  {speaker:'Null',text:'Bastion locked the campus. She’s already sent the records. You’re here for her, aren’t you?',panel:5},
  {speaker:'Emmy',text:'The service door is open. Forget the servers. Let’s get out together.',panel:6},
@@ -293,15 +293,10 @@ function sceneArt(scene){
   const name=scene.speaker.split(',')[0];
   const chapter=chapters[scene.chapter];
   // Illustration selection follows the dialogue, so inserted pages cannot shift the art.
-  const archivePanel=scene.chapter===5
-    ? name===chapterMini(chapter).name&&scene.text===bossDialogue(5,true).text?46
-      : name===chapter.boss.name&&scene.text===chapter.arrival[0]?47
-      : name===chapter.boss.name&&scene.text===bossDialogue(5,false).text?48
-      : null
-    : null;
+  const archivePanel=scene.chapter===5&&({'mini-line':46,'boss-entry':47,'boss-line':48})[scene.beat];
   if(archivePanel)
     return '<img class="comic-image comic-stage" src="archive-'+archivePanel+'.webp'+(archivePanel<48?'?v=hostile':'')+'" alt="'+chapter.district+' · '+name+'">';
-  if(name==='Warden Knox'||name==='Archivist Marr')
+  if(name==='Warden Knox'||name==='Archivist Marr'||scene.beat==='clue'||scene.beat==='trace')
     return '<canvas class="comic-image comic-stage speaker-panel" data-speaker-panel="'+name+'" role="img" aria-label="'+name+'"></canvas>';
   const [panels,index]=comicFrame(scene);
   const caption=chapter?chapter.district+' · '+scene.speaker:scene.speaker;
@@ -313,31 +308,83 @@ function prologuePanels(){
   }));
   panels.splice(4,0,
     {speaker:'Emmy',frame:'abduction',text:'They have the door covered. If I slide the duplicate freight receipt under the threshold, X will know where to look.'},
-    {speaker:'X',frame:'break-in',text:'The receipt points to the syndicate’s Glassworks complex. I’ll break in through the loading side and find out where they took her.'}
+    {speaker:'X',frame:'break-in',text:'Glassworks. I know that loading bay. They never fixed the latch on the east window.'}
   );
   return panels;
 }
 function chapterEntry(chapter){
   return {chapter,speaker:'Chapter '+(chapter+1),frame:'entry',text:chapters[chapter].intro};
 }
+// One ordered script for the campaign, speech bubbles and the storyboard.
+const chapterBeats=[
+  ['One more fragment and I can read the shipment seal.','That seal stays shut. Morrow paid me to see to it.','Three more fragments will give me Morrow’s location.'],
+  ['The lock on that container has a second keyhole.','Looking for the passenger list? You’ll have to get past me.','Three more fragments and I can open Calder’s warehouse.'],
+  ['The card reader is still blinking. Someone used it recently.','Hand over the card, X. Seraph wants every exit sealed.','Three fragments should unlock the route to Seraph.'],
+  ['Emmy, keep talking. I can hear you through the wall.','Nobody gets through this door while I’m standing.','Three more fragments and I can bypass Null’s security.'],
+  ['I can hear a train below us. That platform is still in use.','Step back from the tracks. Graves wants that list destroyed.','Three more fragments will tell us where Graves signed those orders.'],
+  ['Emmy, look at the date. This file goes back to my childhood.','Close the register, X. You won’t like what you find.','Three more fragments and we can get into Marr’s vault.'],
+  ['The water’s rising. We need that pump log.','Cairn sealed these tunnels. Turn back while you can.','Three more fragments will open the pump chamber.'],
+  ['Those bells are a signal. The Choir is getting ready.','Vesper promised us salvation. Look what we got instead.','Three more fragments and we can reach Vesper before the last bell.'],
+  ['Emmy, get everyone clear. I can feel the air changing.','Oren said you’d come back. I’ve been waiting.','Three more fragments. Then I can get through to Oren.']
+];
+const ritualLines=[
+  'Let the chamber flood. I give my life to summon the Drowned Voice.',
+  'Let the last bell toll for me. Bellwing, take my life and cross over.',
+  'The last door opens with my blood. Red Sovereign, I give you my life.'
+];
+const breachLines=[
+  'Every voice beneath this water belongs to me now.',
+  'The bell has sounded, X. You cannot silence it.',
+  'The Drowned Voice, the Bellwing and the Ash Guardian rise again. This time we stand together.'
+];
+let campaignPages;
 function boardPages(){
-  const pages=prologuePanels();
-  for(const [i,c] of chapters.entries()){
-    const title=c.title, chapter=i;
-    pages.push({...chapterEntry(i),title});
-    pages.push(...c.dialogue.map(([speaker,text])=>({chapter,title,speaker,text})));
-    pages.push({...bossDialogue(i,true),chapter,title});
-    pages.push(i<4?{...extraScenes[i+2],chapter,title}:{chapter,title,speaker:c.boss.name,text:c.arrival[0]});
-    pages.push({...bossDialogue(i,false),chapter,title});
-    if(c.demonKind){
-      pages.push({...summoningScene(i),chapter,title,frame:'ritual'});
-      pages.push({chapter,title,speaker:c.demon,frame:'demon',text:'The breach is open. Your city belongs to us now.'});
-    }
-    pages.push({...transitionScene(i),chapter,title:title+' · Transition',frame:'departure'});
+  if(campaignPages)return campaignPages;
+  const pages=[];
+  function add(chapter,beat,scene,line=0){
+    const id=[chapter??'opening',beat,line].join('/');
+    pages.push({...scene,chapter,beat,line,id,number:pages.length+1});
   }
-  pages.push({speaker:'Emmy',text:'This time we get to choose where we go.',frame:'embrace'},
-    {speaker:'Thank you for playing',text:'X and Emmy watch the city lights come back on.',frame:'dawn'});
+  prologuePanels().forEach((scene,i)=>add(undefined,'prologue',scene,i));
+  chapters.forEach((c,i)=>{
+    const [clue,challenge,trace]=chapterBeats[i];
+    add(i,'chapter-title',chapterEntry(i));
+    c.dialogue.forEach(([speaker,text],j)=>add(i,'comic',{speaker,text},j));
+    add(i,'clue',{speaker:'X',text:clue});
+    add(i,'mini-entry',{speaker:chapterMini(c).name,text:challenge});
+    add(i,'mini-line',bossDialogue(i,true));
+    add(i,'trace',{speaker:'X',text:trace});
+    add(i,'boss-entry',i<4?extraScenes[i+2]:{speaker:c.boss.name,text:c.arrival[0]});
+    add(i,'boss-line',bossDialogue(i,false));
+    if(c.demonKind){
+      add(i,'manifestation',{speaker:c.boss.name,text:ritualLines[i-6],frame:'ritual'});
+      add(i,'demon',{speaker:c.demon,text:breachLines[i-6],frame:'demon'});
+    }
+    if(i<chapters.length-1)add(i,'transition',{...transitionScene(i),frame:'departure'});
+    else{
+      add(i,'reunion',{speaker:'Emmy',frame:'embrace',text:'The tower is empty. Whatever they built into you, you used it to get everyone out.'});
+      add(i,'reunion',{speaker:'X',frame:'embrace',text:'You gave me a choice, Emmy. That’s how I found my way back.'},1);
+      add(i,'ending',{speaker:'Found You',frame:'embrace',text:'Emmy pulls X close as sirens approach. Behind them, flames light the sky over the biomedical tower.'});
+      add(i,'thanks',{speaker:'Thank you for playing',frame:'dawn',text:c.outro});
+    }
+  });
+  campaignPages=pages;
   return pages;
+}
+function campaignPanel(chapter,beat,line=0){
+  return boardPages().find(p=>p.chapter===(beat==='prologue'?undefined:chapter)&&p.beat===beat&&p.line===line);
+}
+function campaignMarkup(scene,controls,elapsed=''){
+  const c=chapters[scene.chapter],beat=scene.beat;
+  const entry=beat==='chapter-title';
+  const tag=entry?scene.speaker+' · '+c.district:beat==='manifestation'?'The summoning':
+    beat==='transition'||beat==='reunion'?c.title+' cleared'+elapsed:c?.title||'Prologue';
+  const side=entry?'<p class="story-side">Target · '+c.boss.name+' · '+antagonistRoles[scene.chapter]+'</p>':
+    ['ending','thanks'].includes(beat)?'':storySide(scene);
+  const rescue=beat==='transition'&&scene.chapter===3?'<p class="rescue-unlock">Emmy is now playable. Select her on the city map or in the pause menu.</p>':'';
+  return sceneArt(scene)+'<div class="story-copy"><p class="tag">'+tag+'</p><h2>'+
+    speakerHeadMarkup(scene.speaker)+(entry?c.title:scene.speaker)+'</h2><p>'+scene.text+'</p>'+
+    side+rescue+controls+'</div>'+storySlideNumber(scene);
 }
 let boardIndex=0;
 function storyBoard(index=boardIndex){
@@ -346,15 +393,17 @@ function storyBoard(index=boardIndex){
   const scene=pages[boardIndex],panel=$('panel');
   mode='menu';page='board';
   panel.className='story-panel board-panel';panel.style.backgroundImage='';
-  panel.innerHTML=sceneArt(scene)+
-    '<div class="story-copy"><p class="tag">'+(scene.title||'Project_X')+' · '+(boardIndex+1)+' / '+pages.length+'</p><h2>'+speakerHeadMarkup(scene.speaker)+scene.speaker+'</h2><p>'+scene.text+'</p>'+storySide(scene)+'<nav><button data-board="-1" '+(boardIndex===0?'disabled':'')+'>Previous</button><button class="primary" data-board="1" '+(boardIndex===pages.length-1?'disabled':'')+'>Next</button><button data-go="menu">Back to title</button></nav></div>';
+  panel.style.setProperty('--chapter-color',chapters[scene.chapter??0].color);
+  const controls='<nav><button data-board="-1" '+(boardIndex===0?'disabled':'')+'>Previous</button><button class="primary" data-board="1" '+(boardIndex===pages.length-1?'disabled':'')+'>Next</button><button data-go="menu">Back to title</button></nav>';
+  panel.innerHTML=campaignMarkup(scene,controls);
   drawDialoguePortraits(panel);
 }
 function speech(scene){
   const box=$('speech');
-  const contextual={...scene,chapter:run.story?.index};
-  const head=speakerHeadMarkup(scene.speaker);
-  box.innerHTML=(head||'<span aria-hidden="true"></span>')+'<div>'+(run.tutorial?'':storySlideNumber(contextual))+'<b>'+scene.speaker+'</b><p>'+scene.text+'</p>'+(run.tutorial?'':storySide(contextual))+'<small>Space / Enter / tap to skip</small></div>';
+  if(run.story&&run.bubble>0){(run.story.pendingSpeech??=[]).push(scene);return;}
+
+  const head=run.story?sceneArt(scene):speakerHeadMarkup(scene.speaker);
+  box.innerHTML=(head||'<span aria-hidden="true"></span>')+'<div>'+(run.tutorial?'':storySlideNumber(scene))+'<b>'+(run.story?speakerHeadMarkup(scene.speaker):'')+scene.speaker+'</b><p>'+scene.text+'</p>'+(run.tutorial?'':storySide(scene))+'<small>Space / Enter / tap to skip</small></div>';
   drawDialoguePortraits(box);
   box.hidden=false;
   run.bubble=3;

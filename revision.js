@@ -342,9 +342,5 @@ function armsOutJump(skin,emmy){
 }
 
 function storySlideNumber(scene){
-  const slides=boardPages();
-  const matches=slides.findIndex(panel=>panel.chapter===scene.chapter&&panel.frame===scene.frame&&panel.text===scene.text);
-  const approximate=slides.findIndex(panel=>panel.chapter===scene.chapter&&panel.speaker===scene.speaker);
-  const index=matches>=0?matches:approximate;
-  return index>=0?'<span class="story-slide-number">'+(index+1)+' / '+slides.length+'</span>':'';
+  return '<span class="story-slide-number">'+scene.number+' / '+boardPages().length+'</span>';
 }

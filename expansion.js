@@ -66,8 +66,8 @@ function laterPortraitIndex(name){
 const chapterBossLines=[
   ['You used to pick these locks. Why start caring who’s behind them?','Emmy kept a duplicate of the manifest. You’re already too late.'],
   ['The manifests say cargo. They’ve said cargo for years.','You’re looking for her in the wrong building. The stage crew signed the transfer.'],
-  ['The woman with blue hair memorized every service exit. I should have seen it coming.','She never asked me to bargain. She wanted the others to get out first.'],
-  ['Bastion was told to keep the server room locked. Then the woman opened it from inside.','The money trail is public now. You still don’t know where the train went.'],
+  ['Emmy memorized every service exit. I should have seen it coming.','She never asked me to bargain. She wanted the others to get out first.'],
+  ['I locked the server room. Emmy opened it from the inside.','The money trail is public now. You still don’t know where the train went.'],
   ['She’s reading the passenger names over the radio. I recognize every one.','The archive erased every arrival. The station logs are the only copies.'],
   ['You were a child when they brought you in. I was there when they took your name off the register.','I kept the original file. Oren thought I’d burned it.'],
   ['The missing people were taken through these pipes. The pump logs show where each crew went.','Listen to the water, X. It has been asking for you by name.'],
@@ -80,7 +80,4 @@ function bossDialogue(index,mini){
   const text=chapterBossLines[index][mini?0:1];
   return index<4?{speaker,text,panel:index,original:true}:campaignScene(speaker,text,Math.min(10,index+2));
 }
-function summoningScene(index){
-  const c=chapters[index];
-  return campaignScene(c.boss.name,c.arrival[0]+' I offer my life to bring '+c.demon+' through.',[7,9,10][index-6]);
-}
+

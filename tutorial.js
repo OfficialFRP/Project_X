@@ -32,6 +32,7 @@ const lessons=[
 function dismissBubble(){
   if(!run)return;
   run.bubble=0;
+  if(run.story?.pendingSpeech?.length){speech(run.story.pendingSpeech.shift());return;}
   $('speech').hidden=true;
 }
 function beginPractice(){

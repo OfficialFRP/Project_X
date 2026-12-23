@@ -84,45 +84,13 @@ function storyPanel(kind){
   panel.hidden=false;panel.className='story-panel';
   panel.style.backgroundImage='';
   panel.style.setProperty('--chapter-color',c.color);
-  let numbered=null, dialogueSpeaker=null;
-  if(kind==='prologue'){
-    const entry=prologuePanels()[s.dialogue];
-    numbered=entry;
-    panel.innerHTML=sceneArt(entry)+'<div class="story-copy"><p class="tag">Prologue</p><h2>'+entry.speaker+'</h2><p>'+entry.text+'</p><button class="primary" data-go="story-continue">Continue</button></div>';
-  }else if(kind==='chapter-title'){
-    numbered=chapterEntry(s.index);
-    panel.innerHTML=sceneArt(chapterEntry(s.index))+'<div class="story-copy"><p class="tag">Chapter '+(s.index+1)+' · '+c.district+'</p><h2>'+c.title+'</h2><p>'+c.intro+'</p><p class="story-side">Target · '+c.boss.name+' · '+antagonistRoles[s.index]+'</p><button class="primary" data-go="story-continue">Enter chapter</button></div>';
-  }else if(kind==='comic'){
-    const line=c.dialogue[s.dialogue];
-    numbered={speaker:line[0],text:line[1],chapter:s.index};
-    const scene=s.index<4?{speaker:line[0],text:line[1],panel:s.index,original:true}:campaignScene(line[0],line[1],Math.min(10,s.index+1));
-    panel.innerHTML=sceneArt({...scene,chapter:s.index})+'<div class="story-copy"><h2>'+scene.speaker+'</h2><p>'+scene.text+'</p><button class="primary" data-go="story-continue">Continue</button></div>';
-  }else if(kind==='manifestation'){
-    const entry={...summoningScene(s.index),chapter:s.index,frame:'ritual'};
-    numbered=entry;
-    panel.innerHTML=sceneArt({...entry,chapter:s.index})+'<div class="story-copy"><p class="tag">The summoning</p><h2>'+entry.speaker+'</h2><p>'+entry.text+'</p>'+storySide(entry)+'<button class="primary" data-go="story-continue">Face '+c.demon+'</button></div>';
-  }else if(kind==='transition'){
-    const entry={...transitionScene(s.index),frame:'departure'};
-    numbered={...entry,chapter:s.index};
-    const unlockMessage=s.index===3?'<p class="rescue-unlock">Emmy is now playable. Select her on the city map or in the pause menu.</p>':'';
-    panel.innerHTML=sceneArt({...entry,chapter:s.index})+'<div class="story-copy"><p class="tag">'+c.title+' cleared · '+formatRunTime(s.completedAt??run.time)+'</p><h2>'+entry.speaker+'</h2><p>' +entry.text+'</p>'+unlockMessage+'<nav><button class="primary" data-go="next-chapter">Next chapter</button><button data-go="story">Level Select</button></nav></div>';
-  }else if(kind==='reunion'){
-    const entry=s.dialogue===0?campaignScene('Emmy','The tower is evacuated. Whatever they built into you, you used it to get people out.',11):campaignScene('X','I only knew who I was because you gave me a chance to choose.',11);
-    dialogueSpeaker=entry.speaker;
-    panel.innerHTML=sceneArt({...entry,chapter:s.index,frame:'embrace'})+'<div class="story-copy"><p class="tag">'+c.title+' cleared · '+formatRunTime(s.completedAt??run.time)+'</p><h2>'+entry.speaker+'</h2><p>'+entry.text+'</p><button class="primary" data-go="story-continue">Continue</button></div>';
-  }else if(kind==='ending'){
-    panel.innerHTML=sceneArt({speaker:'X and Emmy',frame:'embrace'})+'<div class="story-copy"><h2>Found You</h2><p>Emmy pulls X close as sirens approach. Behind them, flames light the sky over the biomedical tower.</p><button class="primary" data-go="story-continue">Continue</button></div>';
-  }else if(kind==='thanks'){
-    panel.innerHTML=sceneArt({speaker:'X and Emmy',frame:'dawn'})+'<div class="story-copy story-thanks"><h2>Thank you for playing</h2><button class="primary" data-go="story">Level Select</button></div>';
-  }else{
-    panel.innerHTML='<img src="'+chapterAssets[s.index]+'" alt="'+c.district+' skyline"><div class="story-copy"><h2>'+c.title+' cleared</h2><p>'+c.outro+'</p><button class="primary" data-go="story">Level Select</button></div>';
-  }
-  if(!numbered&&['reunion','ending','thanks'].includes(kind)){
-    const pages=boardPages();numbered=pages.at(kind==='thanks'?-1:-2);
-  }
-  if(numbered)panel.insertAdjacentHTML('beforeend',storySlideNumber(numbered));
-  const speaker=dialogueSpeaker||numbered?.speaker;
-  if(speaker)panel.querySelector('.story-copy h2')?.insertAdjacentHTML('afterbegin',speakerHeadMarkup(speaker));
+  const line=['prologue','comic','reunion'].includes(kind)?s.dialogue:0;
+  const scene=campaignPanel(s.index,kind,line);
+  const label=kind==='chapter-title'?'Enter chapter':kind==='manifestation'?'Face '+c.demon:'Continue';
+  const controls=kind==='transition'?'<nav><button class="primary" data-go="next-chapter">Next chapter</button><button data-go="story">Level Select</button></nav>':
+    kind==='thanks'?'<button class="primary" data-go="story">Level Select</button>':
+    '<button class="primary" data-go="story-continue">'+label+'</button>';
+  panel.innerHTML=campaignMarkup(scene,controls,' · '+formatRunTime(s.completedAt??run.time));
   drawDialoguePortraits(panel);
   if(kind==='chapter-title'&&canReplayBoss(s.index))panel.querySelector('.story-copy')?.insertAdjacentHTML('beforeend','<button data-go="boss-picker">Boss Select</button>');
   if(kind==='prologue'||kind==='chapter-title'||kind==='comic'&&s.dialogue>0||
@@ -144,11 +112,11 @@ function beginStory(index){
   play();
   if(carry)Object.assign(run,carry);
   run.story={index,section:1,phase:'search-mini',kills:0,cores:0,dialogue:0,hazards:[],supportAt:0,supports:0,boss:null};
-  storyPanel(index===0&&!canReplayBoss(index)?'prologue':'chapter-title');
+  storyPanel(index===0?'prologue':'chapter-title');
 }
 function previousStoryPanel(){
   const s=run.story;
-  if(page==='chapter-title'&&s.index===0){s.dialogue=prologuePanels().length-1;storyPanel('prologue');}
+  if(page==='chapter-title'&&s.index===0){s.dialogue=boardPages().filter(p=>p.beat==='prologue').length-1;storyPanel('prologue');}
   else if(page==='chapter-title'||page==='prologue'&&s.dialogue===0)show('story');
   else if(page==='ending'){s.dialogue=1;storyPanel('reunion');}
   else if(page==='thanks')storyPanel('ending');
@@ -158,7 +126,7 @@ function continueStory(){
   const s=run.story;
   if(page==='prologue'){
     s.dialogue++;
-    if(s.dialogue<prologuePanels().length)storyPanel('prologue');
+    if(s.dialogue<boardPages().filter(p=>p.beat==='prologue').length)storyPanel('prologue');
     else {s.dialogue=0;storyPanel('chapter-title');}
   }else if(page==='chapter-title'){
     resume();
@@ -186,7 +154,7 @@ function collectStoryCore(){
     s.section=2;s.dialogue=0;storyPanel('comic');
   }else if(s.phase==='search-mini'&&s.cores===2){
     s.section=3;
-    speech(s.index<4?{speaker:'X',text:chapters[s.index].outro,panel:s.index,original:true}:campaignScene('X',chapters[s.index].outro,Math.min(10,s.index+1)));
+    speech(campaignPanel(s.index,'clue'));
   }
 }
 function enterStoryBoss(main,demon=false){
@@ -223,14 +191,15 @@ function enterStoryBoss(main,demon=false){
     if(main){s.supportAt=r.time+1.65;s.supports=5;}
     else if(s.index>=6){s.supportAt=r.time+2.9;s.supports=2;}
   }
-  const dialogue=demon?campaignScene(kind.name,'The gateway remembers your heartbeat, Project X.',Math.min(10,s.index+1)):
-    s.index>=4?campaignScene(kind.name,main?c.arrival[0]:c.boss.name+' sent me for your fragments. You’ve read enough of our records.',Math.min(10,s.index+1)):
-    main?extraScenes[s.index+2]:{speaker:kind.name,text:c.boss.name+' wants that data back. Tell me, X. Did you leave your old trade, or did it leave you?',panel:s.index,original:true};
-  speech(dialogue);
+  speech(campaignPanel(s.index,demon?'demon':main?'boss-entry':'mini-entry'));
   r.notice={text:(main?'Main boss · ':'Mini-boss · ')+kind.name,t:3};
 }
 function onStoryKill(enemy){
   const r=run,s=r.story;
+  if(enemy===s.boss&&enemy.dialogueAt){
+    speech(campaignPanel(s.index,enemy.mainBoss?'boss-line':'mini-line'));
+    enemy.dialogueAt=0;
+  }
   if(enemy.finalBoss){
     s.finalGroup=s.finalGroup.filter(e=>e.hp>0);
     s.boss=s.finalGroup[0]||null;
@@ -253,7 +222,7 @@ function onStoryKill(enemy){
   if(enemy.boss){
     s.phase='search-main';s.boss=null;s.kills=0;s.cores=0;s.hazards.length=0;
     r.ammo+=18;
-    speech(s.index<4?{speaker:'X',text:'Three more fragments and I can trace '+chapters[s.index].boss.name+' directly.',panel:s.index,original:true}:campaignScene('X','Three more fragments. Then we find who gave these orders.',Math.min(10,s.index+1)));
+    speech(campaignPanel(s.index,'trace'));
     return;
   }
   if(!s.phase.startsWith('search'))return;
@@ -281,7 +250,7 @@ function updateStory(){
   }
   if(s.phase==='main'||s.phase==='mini'){
     if(s.boss?.dialogueAt&&r.time>=s.boss.dialogueAt){
-      speech(bossDialogue(s.index,s.phase==='mini'));
+      speech(campaignPanel(s.index,s.phase==='mini'?'mini-line':'boss-line'));
       s.boss.dialogueAt=0;
     }
     if(s.supports>0&&r.time>=s.supportAt&&r.enemies.filter(enemy=>enemy.hp>0&&Math.abs(enemy.x-r.x)<540).length<5){
