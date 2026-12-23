@@ -28,13 +28,7 @@ function awHit(r,e,heavy,smash=false){
 function awCast(r,code){
   if(code==='KeyB'){r.arcStart=r.time;return;}
   if(code==='KeyV'){
-    const targets=awTargets(r).filter(e=>e.boss||e.mainBoss||!r.storm?.some(f=>f.target===e&&!f.hit));
-    const target=targets[Math.floor(Math.random()*targets.length)];
-    if(!target)return;
-    r.skyPose=r.time+.19;
-    const [x,y]=awPoint(target);
-    awEffect(r,'sky',{target,from:[x+Math.random()*140-70,r.camY-12],to:[x,y]});
-    sound('charged');
+    r.skyStart=r.time;
   }
   if(code==='KeyC'){
     if(r.thunderDive){r.thunderDive.repeat=true;return;}
@@ -46,18 +40,18 @@ function awRelease(r,cancel){
   const heavy=r.time-r.arcStart>=CHAIN_TIME;
   r.arcStart=null;
   if(cancel||!silverActive(r))return;
-  const list=awTargets(r);
+  const list=[...new Set(awTargets(r,heavy))];
   let from=[r.x,r.y+depth(r)-65],first=true;
   r.handPose=r.time+.27;
   while(list.length){
     const distance=e=>{const [x,y]=awPoint(e);return Math.hypot(x-from[0],y-from[1]);};
     list.sort((a,b)=>distance(a)-distance(b));
     const target=list.shift();
-    if(distance(target)>(first?560:340))break;
+    if(!heavy&&distance(target)>(first?560:340))break;
     const to=awPoint(target);
     if(first)r.face=Math.sign(to[0]-r.x)||r.face;
     awEffect(r,'stream',{from,to,hand:first,heavy});
-    awHit(r,target,heavy);
+    awHit(r,target,heavy,heavy);
     first=false;from=to;
     if(!heavy)break;
   }
@@ -65,7 +59,7 @@ function awRelease(r,cancel){
   sound('charged');
 }
 function tickAwakened(r){
-  if(!silverActive(r))r.arcStart=null;
+  if(!silverActive(r))r.skyStart=r.arcStart=null;
   const d=r.thunderDive;
   if(d){
     const age=r.time-d.at;
@@ -73,6 +67,11 @@ function tickAwakened(r){
       d.hit=true;
       const x=r.x,y=d.ground+depth(r);
       awEffect(r,'impact',{x,y,radius:crowBurstCoverage(r,x,y)});
+      for(const o of r.platforms){
+        if(!['crate','box'].includes(o.kind)||!(o.hp>0))continue;
+        const top=o.y+depth(o),bottom=(o.baseY??street)+depth(o);
+        if(o.x+o.w>=r.cam&&o.x<=r.cam+W&&bottom>=r.camY&&top<=r.camY+H)breakCrate(o,o.hp);
+      }
       sound('burst');burst(x,y-5,'#b383ff',28);
       // Snapshot before boss deaths change the active encounter.
       for(const e of new Set(awTargets(r,true)))awHit(r,e,true,true);
@@ -89,7 +88,7 @@ function tickAwakened(r){
       if(r.time-f.at>=.067){f.hit=true;awHit(r,f.target,true);}
     }
   }
-  r.storm=r.storm.filter(f=>r.time-f.at<(f.type==='impact'?.56:.38));
+  r.storm=r.storm.filter(f=>r.time-f.at<(f.type==='shower'?.7:f.type==='impact'?.56:.38));
 }
 function diveOffset(r){
   const d=r.thunderDive;
@@ -99,7 +98,7 @@ function diveOffset(r){
   return (d.ground-r.y)*(d.hit?(1-t)**2:(age/.105)**2);
 }
 function drawAwPose(r){
-  const pose=r.thunderDive?3:r.skyPose>r.time?2:r.arcStart!=null?0:r.handPose>r.time?1:-1;
+  const pose=r.thunderDive?3:r.skyStart!=null||r.skyPose>r.time?2:r.arcStart!=null?0:r.handPose>r.time?1:-1;
   if(pose<0||!awakenedArt.naturalWidth)return false;
   ctx.save();ctx.translate(r.x,r.y);ctx.scale(r.face,1);
   ctx.shadowBlur=7;ctx.shadowColor='#e3ccff';
@@ -129,8 +128,16 @@ function stormBolt(a,b,seed,progress=1,width=1,fine=false){
   ctx.restore();
 }
 function drawStorm(r){
+  if(r.skyStart!=null){
+    const p=clamp((r.time-r.skyStart)/SKY_CHARGE,0,1);
+    const y=clamp(r.y+depth(r)+diveOffset(r)-132,r.camY+20,r.camY+H-25);
+    box(r.x-47,y,94,8,'#140927','#ddbcff');
+    box(r.x-45,y+2,90*p,4,p===1?'#fff':'#c48aff',null);
+    label(p===1?'STORM READY':'V  '+Math.floor(p*100)+'%',r.x-37,y-4,'#fff',11);
+  }
   for(const f of r.storm||[]){
     const age=r.time-f.at,t=age/.38;
+    if(f.type==='shower'){drawShower(r,f,age);continue;}
     if(f.type==='impact'){drawSmashWave(f,age);continue;}
     ctx.save();ctx.globalAlpha=Math.min(1,(1-t)*1.6);
     if(f.type==='sky'){
@@ -184,5 +191,84 @@ function drawSmashWave(f,age){
   }
   rim.push(rim[0]);
   line('#6f27ff',5,...rim);line('#ecffff',1.8,...rim);
+  ctx.restore();
+}
+
+const SKY_CHARGE=2;
+function flyUltra(r,dt,horizontal,up,down){
+  const vertical=r.thunderDive?0:Number(up)-Number(down);
+  const speed=(r.sprint===horizontal&&horizontal?675:423)/Math.max(1,Math.hypot(horizontal,vertical));
+  const ease=1-Math.exp(-dt*(r.thunderDive?28:14));
+  r.vx+=(horizontal*speed-r.vx)*ease;
+  r.vy+=(-vertical*speed-r.vy)*ease;
+  if(Math.abs(r.vx)<.5)r.vx=0;
+  if(Math.abs(r.vy)<.5)r.vy=0;
+  if(horizontal)r.face=horizontal;
+  r.x=clamp(r.x+r.vx*dt,r.arena?r.arena.left+21:30,r.arena?r.arena.right-21:Infinity);
+  r.y=Math.min(street,r.y+r.vy*dt);
+  if(r.y===street&&r.vy>0)r.vy=0;
+  r.jumps=r.y<street?1:0;
+  r.surface=r.grapple=null;
+  r.climbing=r.crawling=r.comboJump=r.slam=r.kneeHeld=false;
+  r.moving=!!(r.vx||r.vy);
+}
+function releaseSky(r,cancel){
+  const full=r.time-r.skyStart>=SKY_CHARGE-.0001;
+  r.skyStart=null;
+  if(cancel||!silverActive(r))return;
+  if(!full){
+    const targets=awTargets(r).filter(e=>e.boss||e.mainBoss||!r.storm?.some(f=>f.target===e&&!f.hit));
+    const target=targets[Math.floor(Math.random()*targets.length)];
+    if(!target)return;
+    r.skyPose=r.time+.19;
+    const [x,y]=awPoint(target);
+    awEffect(r,'sky',{target,from:[x+Math.random()*140-70,r.camY-12],to:[x,y]});
+    sound('charged');
+    return;
+  }
+  r.skyPose=r.time+.42;
+  // Keep the impact locations after strike() removes enemies or changes the boss phase.
+  const targets=[...new Set(awTargets(r,true))],bolts=[];
+  for(const e of targets){
+    const to=awPoint(e),count=Math.random()<.5?2:3;
+    for(let i=0;i<count;i++){
+      bolts.push({to,from:[to[0]+rand(-135,135),r.camY-18],delay:i*.118+rand(0,.056),seed:rand(0,999)});
+    }
+  }
+  awEffect(r,'shower',{x:r.x,y:r.y+depth(r)-45,bolts,radius:crowBurstCoverage(r,r.x,r.y-45)});
+  for(const e of targets)awHit(r,e,true,true);
+  sound('burst');
+}
+function drawShower(r,f,age){
+  ctx.save();
+  // One short contrast pulse for the entire attack, independent of target count.
+  if(age<.18){
+    ctx.globalAlpha=age<.065?.52*(1-age/.065):.42*(1-(age-.065)/.115);
+    ctx.fillStyle=age<.065?'white':'black';
+    ctx.fillRect(r.cam,r.camY,W,H);
+  }
+  for(const bolt of f.bolts){
+    const t=age-bolt.delay;
+    if(t<0||t>.19)continue;
+    ctx.globalAlpha=clamp(1-(t-.045)/.145,0,1);
+    stormBolt(bolt.from,bolt.to,bolt.seed,Math.min(1,t/.044),1.15);
+    if(t<.044)continue;
+    const [x,y]=bolt.to,u=(t-.044)/.146;
+    for(let i=0;i<11;i++){
+      const a=bolt.seed+i*2.4,dx=Math.cos(a)*(18+i*4),dy=Math.sin(a)*40-21;
+      const px=x+dx*u,py=y+dy*u+35*u*u;
+      if(i%3===0)box(px,py,3+i%4,3,'#332044','#cdacff');
+      else line(i%2?'#fff':'#d699ff',2,[px,py],[px+dx*.18,py+dy*.18]);
+    }
+  }
+  ctx.shadowBlur=14;ctx.shadowColor='#a859ff';
+  for(const delay of [0,.16]){
+    const t=(age-delay)/.46;
+    if(t<0||t>1)continue;
+    ctx.globalAlpha=1-t*t;
+    ctx.beginPath();ctx.arc(f.x,f.y,6+f.radius*(1-(1-t)**2),0,Math.PI*2);
+    ctx.lineWidth=13;ctx.strokeStyle='#9446ff99';ctx.stroke();
+    ctx.lineWidth=3;ctx.strokeStyle='#ffffff';ctx.stroke();
+  }
   ctx.restore();
 }
