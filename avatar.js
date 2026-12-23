@@ -149,7 +149,7 @@ function updatePatrol(enemy,dt){
   const r=run, dx=r.x-enemy.x, dy=Math.abs(r.y-enemy.y);
   const level=challenge();
   const sight=(enemy.gun?650:360)*ENEMY_BOOST*level.sight*(activeOrb(r)==='green'?1.24:1);
-  const height=enemy.home?118:105;
+  const height=enemy.gun&&!enemy.home?360:enemy.home?118:105;
   if(r.survival||Math.abs(dx)<sight&&dy<height)enemy.alert=1.35*level.sight;
   else enemy.alert=Math.max(0,enemy.alert-dt);
   const targeting=enemy.alert>0;
@@ -157,7 +157,7 @@ function updatePatrol(enemy,dt){
   if(targeting){
     enemy.face=Math.sign(dx)||enemy.face;
     const reach=enemy.kind.reach;
-    if(enemy.gun&&r.time>=enemy.nextShot&&dy<105&&Math.abs(dx)<sight){
+    if(enemy.gun&&r.time>=enemy.nextShot&&dy<height&&Math.abs(dx)<sight){
       fireEnemy(enemy);enemy.nextShot=r.time+enemyShotInterval(3)*level.interval;
     }
     if(aligned(enemy,r)&&Math.abs(dx)<reach&&dy<43&&enemy.cool<=0){
@@ -165,8 +165,8 @@ function updatePatrol(enemy,dt){
       enemy.meleePose=.24;
       enemy.cool=level.interval/ENEMY_BOOST;
     }
-    direction=Math.abs(dx)>(enemy.gun?160:reach-9)?enemy.face:0;
-    speed=enemy.kind.speed*level.speed;
+    direction=Math.abs(dx)>(enemy.gun?enemy.preferredRange:reach-9)?enemy.face:0;
+    speed=enemy.kind.speed*level.speed*enemy.pace;
   }else{
     const crow=enemy.kind.weapon&&liveCrows().find(bird=>Math.hypot(bird.x-enemy.x,bird.y-enemy.y+42)<435);
     if(crow&&r.time>=enemy.nextShot){

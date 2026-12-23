@@ -94,11 +94,43 @@ function drawRival(enemy){
   return true;
 }
 function sameSovereignDamage(enemy){return Math.round(enemy.kind.hit*1.25);}
+function flightLimits(enemy,r){
+  if(r.y<=SOVEREIGN_RETREAT_LINE)enemy.retreating=true;
+  else if(r.y>SOVEREIGN_RETREAT_LINE+150)enemy.retreating=false;
+  if(enemy.retreating)enemy.approachUntil=0;
+}
+function updateBellwing(e,dt){
+  const r=run;
+  flightLimits(e,r);
+  e.skyFlight=true;e.depth=0;
+  const dx=r.x-e.x;
+  e.face=Math.sign(dx)||e.face;
+  if(!e.retreating){
+    if(r.time>=e.nextShot&&Math.abs(dx)<850){
+      fireEnemy(e);e.nextShot=r.time+enemyShotInterval(3);
+    }
+    mainBossHazard(e,dt);
+    if(r.time>=(e.swoopAt??(e.swoopAt=r.time+3.7))){
+      e.approachUntil=r.time+1.05;e.swoopAt=r.time+6.4;e.swoopHit=false;
+    }
+  }
+  const dive=e.approachUntil>r.time;
+  const sovereign=r.story?.finalGroup?.find(isSovereign);
+  const local=r.x-r.cam;
+  const side=local<200?1:local>W-200?-1:sovereign?Math.sign(r.x-sovereign.x)||1:local>W*.45?-1:1;
+  const x=clamp(r.x+side*(dive?56:308),r.cam+48,r.cam+W-48);
+  const y=e.retreating?SOVEREIGN_WAIT_ALTITUDE:clamp(r.y-(dive?32:177+25*Math.sin(r.time*3)),SOVEREIGN_FLIGHT_LIMIT,street);
+  const speed=dive?690:535;
+  e.x+=clamp((x-e.x)*4,-speed,speed)*dt;
+  e.y=clamp(e.y+clamp((y-e.y)*5,-690,665)*dt,SOVEREIGN_FLIGHT_LIMIT,street);
+  if(dive&&!e.swoopHit&&Math.hypot(r.x-e.x,r.y-e.y)<85){
+    e.swoopHit=true;damageX(e.kind.hit,e.x);
+  }
+}
 function updateRangedSovereign(enemy,dt){
   dt*=ENEMY_BOOST;
   const r=run, rage=sovereignRage(enemy),dx=r.x-enemy.x, dy=r.y-enemy.y;
-  if(r.y<=SOVEREIGN_RETREAT_LINE)enemy.retreating=true;
-  else if(r.y>SOVEREIGN_RETREAT_LINE+150)enemy.retreating=false;
+  flightLimits(enemy,r);
   enemy.skyFlight=r.y<street-120||enemy.y<street-6;
   enemy.face=Math.sign(dx)||enemy.face;
   if(enemy.retreating){

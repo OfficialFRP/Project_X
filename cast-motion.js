@@ -58,6 +58,7 @@ function drawSkyRelease(r){
 function pursueLadder(e,dt){
   const r=run;
   if(e.kind.weapon&&e.home)return false;
+  if(e.groundGuard&&!e.climbRoute&&(!e.home||e.home.tier===1&&r.y<=e.home.y+45))return false;
   if(e.kind.name!=='Armed bully'&&climbRows[e.kind.name]===undefined)return false;
   dt*=ENEMY_BOOST;
   let route=e.climbRoute;
@@ -101,8 +102,8 @@ function spaceFighters(r,dt){
   function shift(e,delta){
     if(e.freeze>0||e.paralyzed>0||e.attack?.phase==='strike')return;
     const home=e.home,w=e.boss?28:16;
-    const left=home?home.x+w:r.survival||r.tutorial?135:25;
-    const right=home?home.x+home.w-w:r.survival?135+SURVIVAL_LENGTH:r.tutorial?courseEnd:Infinity;
+    const left=r.arena?r.arena.left+w:home?home.x+w:r.survival||r.tutorial?135:25;
+    const right=r.arena?r.arena.right-w:home?home.x+home.w-w:r.survival?135+SURVIVAL_LENGTH:r.tutorial?courseEnd:Infinity;
     const x=clamp(e.x+delta,left,right);
     if(!r.platforms.some(o=>isSolid(o)&&inLane(e,o)&&e.y>o.y+1&&e.y<=(o.baseY??street)+3&&x>o.x-w&&x<o.x+o.w+w))e.x=x;
   }
@@ -110,11 +111,12 @@ function spaceFighters(r,dt){
     const a=group[i];
     for(let j=i+1;j<group.length;j++){
       const b=group[j],dx=b.x-a.x;
-      if(dx>85)break;
+      if(dx>154)break;
       const dy=Math.abs(a.y+depth(a)-b.y-depth(b));
-      const gap=(a.boss||b.boss?68:39)-dy*.55;
-      if(dy>46||dx>=gap)continue;
-      const d=Math.min(85*dt,(gap-dx)*.5);
+      const large=a.boss&&b.boss;
+      const gap=(large?142:a.boss||b.boss?90:54)-dy*.38;
+      if(dy>(large?129:65)||dx>=gap)continue;
+      const d=Math.min((large?325:165)*dt,(gap-dx)*.5);
       shift(a,-d);shift(b,d);
     }
   }

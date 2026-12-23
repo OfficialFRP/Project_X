@@ -104,7 +104,7 @@ function updateSurvival(r){
   }
   if(r.time>=s.next)spawnSurvivalWave(r,s.wave+1);
 }
-function runHazards(r){return r.story?.hazards||r.survival?.hazards;}
+function runHazards(r){return r.story?.hazards||r.survival?.hazards||r.arena?.hazards;}
 
 function updateSovereignShock(enemy,dt){
   if(!isSovereign(enemy))return;

@@ -206,13 +206,15 @@ function enterStoryBoss(main,demon=false){
   s.boss=boss;
   if(isSovereign(boss)){
     boss.finalBoss=true;
+    const staging=r.x+760;
+    boss.x=staging;boss.prepareUntil=r.time+1.6;boss.nextShot=r.time+3.5;
     s.finalGroup=[boss];
     const summons=[chapters[6].demonKind,chapters[7].demonKind,chapterMini(c)];
     for(const [i,ally] of summons.entries()){
-      const x=clearStreetPosition(r.cam+W*(.12+i*.23),r.cam+40,r.cam+W-40);
+      const x=staging+110*(i+1);
       const fighter=makeEnemy(ally,x,true);
       Object.assign(fighter,{boss:true,mainBoss:!!ally.demon,demon:!!ally.demon,finalBoss:true,
-        maxHp:ally.hp,attack:null,cool:.65+i*.3,areaAt:r.time+1.6+i*.9,nextShot:r.time+1+i*.55});
+        maxHp:ally.hp,prepareUntil:r.time+1.6+i*.24,attack:null,cool:.65+i*.3,areaAt:r.time+4+i*.9,nextShot:r.time+3+i*.55});
       s.finalGroup.push(fighter);
     }
   }
@@ -305,7 +307,7 @@ function mainBossHazard(enemy,dt){
       const x=clamp(r.x+offset,r.cam+30,r.cam+W-30);
       const sovereign=isSovereign(enemy);
       const windup=sovereign?left*.9:left;
-      hazards.push({x,y:sovereign?sovereignGroundAt(r,x):clamp(r.y,-125,street),width:width*ENEMY_BOOST,left:windup,windup,hot,hit:false,owner:enemy});
+      hazards.push({x,y:sovereign||enemy.skyFlight?sovereignGroundAt(r,x):clamp(r.y,-125,street),width:width*ENEMY_BOOST,left:windup,windup,hot,hit:false,owner:enemy});
     }
   }
 }
@@ -328,7 +330,7 @@ function advanceBossHazards(dt){
 }
 function drawStoryHazards(){
   for(const h of runHazards(run)||[]){
-    if(polishedHazard(h))continue;
+    if(polishedHazard(h)){drawStormRing(h);continue;}
     const color=h.owner.kind.color, active=h.left<=0;
     ctx.fillStyle=active?color+'64':color+'24';ctx.strokeStyle=color;ctx.lineWidth=3;
     ctx.beginPath();ctx.ellipse(h.x,h.y-2,h.width,25,0,0,Math.PI*2);ctx.fill();ctx.stroke();

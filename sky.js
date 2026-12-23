@@ -47,8 +47,13 @@ function buildSkySection(r,section){
   for(let i=0;i<4;i++){
     const x=left+95+i*190;
     const y=MOON_ALTITUDE-270-(i%2)*155-Math.sin(section+i*2)*44;
-    r.anchors.push({x,y,sky:'star',skySection:section});
-    if(i%2===0)r.anchors.push({x:x+103,y:y-440,sky:'star',skySection:section});
+    function star(x,y){
+      const key='crow-'+section+'-'+x;
+      r.anchors.push({x,y,sky:'star',skySection:section,orbKey:key});
+      if(!r.collectedSky?.has(key))r.loot.push({x,y,key,skySection:section,type:'crow-orb',expiry:Infinity,phase:i});
+    }
+    star(x,y);
+    if(i%2===0)star(x+103,y-440);
   }
 }
 
@@ -107,6 +112,12 @@ function skyOrbReady(r,item){
 function collectSkyLoot(r,item){
   if(item.skySection===undefined)return true;
   if(!canReachSky())return false;
+  if(item.type==='crow-orb'){
+    if(r.flock.length>=crowLimit()||r.gather||silverActive(r)||item.used||r.collectedSky?.has(item.key))return false;
+    r.flock.push(makeCrow(false,item.x,item.y));
+    unlock('recruit');if(liveCrows().length>=10)unlock('flock');
+    r.notice={text:'Crow Orb · +1 crow',t:1.4};
+  }
   if(item.type==='sky-orb'){
     if(!skyOrbReady(r,item)||orbStock(item.orb)>=MAX_ORBS)return false;
     trackAchievement('cloudOrb');
