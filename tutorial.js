@@ -66,7 +66,7 @@ function practiceBot(r,id){
 function setBots(hostile){
   run.tutorial.hostile=hostile;
   run.enemyShots.length=0;
-  for(const e of run.enemies){e.shotPose=0;e.cool=.7;e.nextShot=run.time+1;e.alert=0;}
+  for(const e of run.enemies){e.followShot=e.climbRoute=null;e.shotPose=0;e.cool=.7;e.nextShot=run.time+1;e.alert=0;}
   for(const b of $('practiceBar').querySelectorAll('[aria-pressed]'))b.setAttribute('aria-pressed',String(b.dataset.act===(hostile?'hostile':'civil')));
 }
 function civilWalk(e,dt){

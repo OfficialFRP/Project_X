@@ -136,6 +136,8 @@ let rosterEntries=[];
 })();
 function rosterSprite(index){return namedSprite(rosterEntries[index]?.name);}
 function namedSprite(name){
+  const motion=castRows[name];
+  if(motion?.[0].naturalWidth)return [...motion,1];
   const campus=campusBosses[name];
   if(campus?.image?.naturalWidth)return [campus.image,campus.frames,0];
   const row=streetCastNames.indexOf(name);

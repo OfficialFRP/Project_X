@@ -98,6 +98,7 @@ function diveOffset(r){
   return (d.ground-r.y)*(d.hit?(1-t)**2:(age/.105)**2);
 }
 function drawAwPose(r){
+  if(!r.thunderDive&&r.skyStart==null&&r.skyPose>r.time&&drawSkyRelease(r))return true;
   const pose=r.thunderDive?3:r.skyStart!=null||r.skyPose>r.time?2:r.arcStart!=null?0:r.handPose>r.time?1:-1;
   if(pose<0||!awakenedArt.naturalWidth)return false;
   ctx.save();ctx.translate(r.x,r.y);ctx.scale(r.face,1);
@@ -220,12 +221,14 @@ function releaseSky(r,cancel){
     const targets=awTargets(r).filter(e=>e.boss||e.mainBoss||!r.storm?.some(f=>f.target===e&&!f.hit));
     const target=targets[Math.floor(Math.random()*targets.length)];
     if(!target)return;
-    r.skyPose=r.time+.19;
+    r.castAt=r.time;r.castFace=Math.sign(target.x-r.x)||r.face;
+    r.skyPose=r.time+.27;
     const [x,y]=awPoint(target);
     awEffect(r,'sky',{target,from:[x+Math.random()*140-70,r.camY-12],to:[x,y]});
     sound('charged');
     return;
   }
+  r.castAt=r.time;r.castFace=r.face;
   r.skyPose=r.time+.42;
   // Keep the impact locations after strike() removes enemies or changes the boss phase.
   const targets=[...new Set(awTargets(r,true))],bolts=[];

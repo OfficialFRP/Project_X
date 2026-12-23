@@ -162,6 +162,7 @@ function updatePatrol(enemy,dt){
     }
     if(aligned(enemy,r)&&Math.abs(dx)<reach&&dy<43&&enemy.cool<=0){
       if(damageX(enemy.kind.hit,enemy.x))r.cash=Math.max(0,r.cash-(enemy.kind.steal||0));
+      enemy.meleePose=.24;
       enemy.cool=level.interval;
     }
     direction=Math.abs(dx)>(enemy.gun?160:reach-9)?enemy.face:0;

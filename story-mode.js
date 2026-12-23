@@ -105,7 +105,7 @@ function storyPanel(kind){
     const entry={...transitionScene(s.index),frame:'departure'};
     numbered={...entry,chapter:s.index};
     const unlockMessage=s.index===3?'<p class="rescue-unlock">Emmy is now playable. Select her on the city map or in the pause menu.</p>':'';
-    panel.innerHTML=sceneArt({...entry,chapter:s.index})+'<div class="story-copy"><p class="tag">'+c.title+' cleared · '+formatRunTime(s.completedAt??run.time)+'</p><h2>'+entry.speaker+'</h2><p>' +entry.text+'</p>'+unlockMessage+'<nav><button class="primary" data-go="next-chapter">Next chapter</button><button data-go="story">City map</button></nav></div>';
+    panel.innerHTML=sceneArt({...entry,chapter:s.index})+'<div class="story-copy"><p class="tag">'+c.title+' cleared · '+formatRunTime(s.completedAt??run.time)+'</p><h2>'+entry.speaker+'</h2><p>' +entry.text+'</p>'+unlockMessage+'<nav><button class="primary" data-go="next-chapter">Next chapter</button><button data-go="story">Level Select</button></nav></div>';
   }else if(kind==='reunion'){
     const entry=s.dialogue===0?campaignScene('Emmy','The tower is evacuated. Whatever they built into you, you used it to get people out.',11):campaignScene('X','I only knew who I was because you gave me a chance to choose.',11);
     dialogueSpeaker=entry.speaker;
@@ -113,9 +113,9 @@ function storyPanel(kind){
   }else if(kind==='ending'){
     panel.innerHTML=sceneArt({speaker:'X and Emmy',frame:'embrace'})+'<div class="story-copy"><h2>Found You</h2><p>Emmy pulls X close as sirens approach. Behind them, flames light the sky over the biomedical tower.</p><button class="primary" data-go="story-continue">Continue</button></div>';
   }else if(kind==='thanks'){
-    panel.innerHTML=sceneArt({speaker:'X and Emmy',frame:'dawn'})+'<div class="story-copy story-thanks"><h2>Thank you for playing</h2><button class="primary" data-go="story">Return to the city map</button></div>';
+    panel.innerHTML=sceneArt({speaker:'X and Emmy',frame:'dawn'})+'<div class="story-copy story-thanks"><h2>Thank you for playing</h2><button class="primary" data-go="story">Level Select</button></div>';
   }else{
-    panel.innerHTML='<img src="'+chapterAssets[s.index]+'" alt="'+c.district+' skyline"><div class="story-copy"><h2>'+c.title+' cleared</h2><p>'+c.outro+'</p><button class="primary" data-go="story">Return to the city map</button></div>';
+    panel.innerHTML='<img src="'+chapterAssets[s.index]+'" alt="'+c.district+' skyline"><div class="story-copy"><h2>'+c.title+' cleared</h2><p>'+c.outro+'</p><button class="primary" data-go="story">Level Select</button></div>';
   }
   if(!numbered&&['reunion','ending','thanks'].includes(kind)){
     const pages=boardPages();numbered=pages.at(kind==='thanks'?-1:-2);

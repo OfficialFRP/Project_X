@@ -104,6 +104,8 @@ const animeCastNames=[
   ['Diver Harker','The Raven Acolyte','The Ash Guardian','Director Graves','Archivist Marr','Engineer Cairn','Prelate Vesper','Dr. Oren','The Drowned Voice','The Bellwing','The Red Sovereign']
 ];
 function fullAnimePortrait(name){
+  if(name==='Ledger Bailiff'&&bailiffPortrait.naturalWidth)
+    return [bailiffPortrait,[[0,0,bailiffPortrait.naturalWidth,bailiffPortrait.naturalHeight]],0];
   if(name===MORROW_NAME&&morrowPortraitArt.naturalWidth)
     return [morrowPortraitArt,[[0,0,morrowPortraitArt.naturalWidth,morrowPortraitArt.naturalHeight]],0];
   if(name==='The Red Sovereign'&&sovereignArt.naturalWidth)return [sovereignArt,sovereignFrames,1];
