@@ -101,14 +101,20 @@ function updateMoonFlag(r){
   if(elapsed>=1.42||!onMoon(r))r.flagPose=null;
 }
 
+function skyOrbReady(r,item){
+  return !(r.skyOrbTimers?.get(item.key)>r.time);
+}
 function collectSkyLoot(r,item){
   if(item.skySection===undefined)return true;
   if(!canReachSky())return false;
   if(item.type==='sky-orb'){
-    if(orbStock(item.orb)>=MAX_ORBS)return false;
+    if(!skyOrbReady(r,item)||orbStock(item.orb)>=MAX_ORBS)return false;
+    r.skyOrbTimers??=new Map();
+    r.skyOrbTimers.set(item.key,r.time+3);
     setOrbStock(item.orb,orbStock(item.orb)+1);
     save();
     r.notice={text:orbSpecs[item.orb].name+' collected',t:2};
+    return true;
   }
   r.collectedSky??=new Set();
   r.collectedSky.add(item.key);

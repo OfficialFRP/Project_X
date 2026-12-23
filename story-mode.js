@@ -354,7 +354,7 @@ function rosterMenu(){
     {name:'Recruited crow',hp:CROW_HP,damage:'34 swoop · 90 dive bomb',weak:'Rooftop hunters',desc:'Every other regular crow knockout recruits a bird. Each lost crow restores five health.'}
   ];
   const regular=[...foes,...roofFoes,...chapters.map(c=>c.enemy)].map(e=>({
-    name:e.name,hp:e.hp,damage:e.hit+' melee'+(e.gun||e.weapon||e===foes[1]?' · '+(e.weapon==='knife'?11:13)+' ranged':''),
+    name:e.name,hp:e.hp,damage:e.hit+' melee'+(e.gun||e.weapon||e===foes[1]?' · '+(e.ranged??13)+' ranged':''),
     weak:e.weakness===undefined?'Standard damage and charged card effects':decks[e.weakness].power+' charged cards',
     desc:e.desc||({Gangster:'Street-level syndicate muscle.','Armed bully':'An armed street enforcer who fires between advances.',Pickpocket:'A fast fighter who can steal run cash.','Alley lookout':'A patrol spotter with a quick close-range strike.','Feral pit bull':'A low target. Crouched punches and kicks can reach it.','Knife Stalker':'A hooded rooftop hunter who prioritizes crows.','Crossbow Watcher':'A hooded rooftop marksman who prioritizes crows.'}[e.name])
   }));

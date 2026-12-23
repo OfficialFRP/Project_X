@@ -215,7 +215,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 </style>
 <main id="game">
 <canvas id="scene" width="960" height="540" aria-label="Project X game scene"></canvas>
-<div id="hud" hidden><div id="stats"><div class="hud-health"><strong id="hpValue">200 / 200 HP</strong><progress id="hpBar" value="200" max="200" aria-label="Health"></progress><div class="reserve-health"><span id="reserveValue">Reserve 0 / 200</span><progress id="reserveBar" value="0" max="200" aria-label="Reserve health"></progress></div></div><div class="hud-loadout"><span id="hudDeck"></span><span id="hudWeapon"></span></div><div class="hud-metrics"><span id="hudLives"></span><span id="hudKOs"></span><span id="hudBosses"></span><span id="hudMoney"></span><span id="hudDistance"></span><button id="difficulty" title="Change difficulty (J)">Normal</button><span id="hudTime"></span><span id="hudOrb"></span><span class="hud-status" id="hudStatus"></span></div><div class="crow-meters"><span id="crowCount"></span><label>Dive <progress id="crowDive" max="3" value="3"></progress></label><label>Shield <progress id="crowShield" max="48" value="48"></progress></label><span id="crowShieldValue"></span></div></div><button id="pause" aria-label="Pause">Ⅱ</button></div>
+<div id="hud" hidden><div id="stats"><div class="hud-health"><strong id="hpValue">200 / 200 HP</strong><progress id="hpBar" value="200" max="200" aria-label="Health"></progress><div class="reserve-health"><span id="reserveValue">Reserve 0 / 200</span><progress id="reserveBar" value="0" max="200" aria-label="Reserve health"></progress></div></div><div class="hud-loadout"><span id="hudDeck"></span><span id="hudWeapon"></span></div><div class="hud-metrics"><span id="hudLives"></span><span id="hudKOs"></span><span id="hudBosses"></span><span id="hudMoney"></span><span id="hudDistance"></span><button id="difficulty" title="Change difficulty (J)">Normal</button><span id="hudTime"></span><span id="hudOrb"></span><span class="hud-status" id="hudStatus"></span></div><div class="crow-meters"><span id="crowCount"></span><label>Dive <progress id="crowDive" max="1.75" value="1.75"></progress></label><label>Shield <progress id="crowShield" max="48" value="48"></progress></label><span id="crowShieldValue"></span></div></div><button id="pause" aria-label="Pause">Ⅱ</button></div>
 <div class="boss-hud" id="bossHud" hidden><span id="bossName"></span><meter id="bossHealth" aria-label="Mini-boss health"></meter><meter id="bossHealthPhase2" aria-label="Red Sovereign second health bar" hidden></meter></div>
 <dialog id="bossPicker" aria-labelledby="bossPickTitle"><h2 id="bossPickTitle">Boss Select</h2><p><label>Starting crows <input id="crowReplayCount" type="number" min="1" max="50" value="10"></label></p><div id="bossPickList"></div><form method="dialog"><button>Cancel</button></form></dialog>
 <dialog id="saveActions" aria-labelledby="saveActionTitle" aria-describedby="saveActionDetail">
@@ -256,9 +256,9 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="expansion-sprites.js"></script>
 <script src="expansion-portraits.js"></script>
 <script src="expansion.js?v=morrow"></script>
-<script src="cast-motion.js"></script>
+<script src="cast-motion.js?v=ranged6"></script>
 <script src="features.js?v=cast5"></script>
-<script src="story-mode.js?v=cast5"></script>
+<script src="story-mode.js?v=ranged6"></script>
 <script src="avatar-art.js"></script>
 <script src="city-map.js"></script>
 <script src="avatar.js?v=cast5"></script>
@@ -289,12 +289,12 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="character-corrections.js"></script>
 <script src="revision.js?v=cast5"></script>
 <script src="sky-art.js?v=moon"></script>
-<script src="sky.js?v=pacing"></script>
-<script src="encore.js?v=crow-burst"></script>
+<script src="sky.js?v=ranged6"></script>
+<script src="encore.js?v=ranged6"></script>
 <script src="seraph-panel.js"></script>
 <script src="polish-story.js"></script>
 <script src="polish-art.js"></script>
-<script src="polish.js?v=smash1"></script>
+<script src="polish.js?v=ranged6"></script>
 <script src="survival-art.js"></script>
 <script src="survival.js?v=difficulty1"></script>
 <script src="refinement-art.js?v=kiln-trim"></script>
@@ -351,10 +351,10 @@ const foes = [
 ];
 const MAX_ORBS=3;
 const MAX_HEALTH=200, MAX_RESERVE=200, CHARGE_TIME=.5;
-const CROW_HP=48,CROW_COOLDOWN=3,CROW_RETURN=5;
+const CROW_HP=48,CROW_COOLDOWN=1.75,CROW_RETURN=5;
 const roofFoes=[
-  {name:'Knife Stalker',hp:57,color:'#da657b',speed:111,hit:13,reach:42,weapon:'knife',sprite:0},
-  {name:'Crossbow Watcher',hp:71,color:'#8bdcb5',speed:78,hit:16,reach:49,weapon:'bolt',sprite:1}
+  {name:'Knife Stalker',hp:63,color:'#da657b',speed:111,hit:20,ranged:18,reach:42,weapon:'knife',sprite:0},
+  {name:'Crossbow Watcher',hp:78,color:'#8bdcb5',speed:78,hit:23,ranged:20,reach:49,weapon:'bolt',sprite:1}
 ];
 const bosses=[
   {name:'Rime',hp:1242,color:'#77d9fc',speed:104,hit:26,reach:68,weakness:0,height:125,windup:.48,strikeTime:.19,recovery:.60,lunge:185},
@@ -1176,7 +1176,9 @@ function startBoss(){
 }
 function strike(enemy,damage,source='ranged'){
   if(enemy.hp<=0)return;
-  enemy.hp-=damage*playerDamageScale();
+  const hit=damage*playerDamageScale();
+  // The Sovereign resists executions, including screen-wide attacks.
+  enemy.hp-=isSovereign(enemy)?Math.min(hit,(enemy.maxHp??enemy.kind.hp)/4):hit;
   enemy.hit=.16;
   if(enemy.hp<=0){
     if(run.story)onStoryKill(enemy);
@@ -1819,13 +1821,13 @@ function fireEnemy(enemy,target=null,special=null,volley=null){
   const aimX=(target?.x??r.x)-x,aimY=(target?.y??r.y-(r.crawling?21:41))-y;
   const length=Math.hypot(aimX,aimY)||1;
   const weapon=special||enemy.kind.weapon||(enemy.boss?'bolt':'bullet');
-  const speed=special?(weapon==='sovereign-javelin'?595:420):weapon==='knife'?345:weapon==='bolt'?390:425;
+  const speed=special?(weapon==='sovereign-javelin'?595:420):weapon==='knife'?345*1.0065:weapon==='bolt'?390*(enemy.boss?1:1.0065):425;
   if(enemy.kind.name==='Armed bully'&&!volley){
     volley={};
     enemy.followShot={at:r.time+.16,target,volley};
   }
   enemy.shotPose=.33;
-  r.enemyShots.push({x,y,depth:depth(enemy),vx:aimX/length*speed,vy:aimY/length*speed,t:special?3.05:2.25,weapon,target,volley,owner:enemy,travel:0,effect:enemy.boss?bossEffectIndex(enemy):null,sovereign:isSovereign(enemy),damage:special?sameSovereignDamage(enemy):enemy.boss?(enemy.kind.ranged??21):weapon==='knife'?11:13});
+  r.enemyShots.push({x,y,depth:depth(enemy),vx:aimX/length*speed,vy:aimY/length*speed,t:special?3.05:2.25,weapon,target,volley,owner:enemy,travel:0,effect:enemy.boss?bossEffectIndex(enemy):null,sovereign:isSovereign(enemy),damage:special?sameSovereignDamage(enemy):enemy.boss?(enemy.kind.ranged??21):(enemy.kind.ranged??13)});
   burst(x,y,'#ffc668',5);
   sound('weapon');
 }
@@ -1966,7 +1968,7 @@ function update(dt,countdownDt=dt){
     if(item.type==='coin')r.cash+=8;
     if(item.type==='bills')r.cash+=24;
     burst(item.x,item.y,item.type==='health'?'#ff697c':'#b5fc57',9);
-    item.used=true;
+    item.used=item.type!=='sky-orb';
     trackAchievement('loot');
     sound('pickup');
   }
@@ -2599,7 +2601,7 @@ function drawMoveScene(r,actors,drawAtDepth){
   for(const item of r.loot){
     if(item.skySection!==undefined&&(!canReachSky()||item.y<r.camY-30||item.y>r.camY+H+30))continue;
     const y=item.y+Math.sin(clock*5+item.phase)*5;
-    if(item.type==='sky-orb'){drawSkyOrb(item,y);continue;}
+    if(item.type==='sky-orb'){if(skyOrbReady(run,item))drawSkyOrb(item,y);continue;}
     if(item.type==='core'){
       const left=item.expiry-r.time, hz=left<1?18:left<2.5?9:4;
       if(left<=0||left<3&&Math.floor(r.time*hz)%2)continue;

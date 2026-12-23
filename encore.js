@@ -41,8 +41,7 @@ function fireBirds(r){
   return r.flock.filter(b=>b.hp>0&&!b.fire&&!b.nova&&(!b.dive||!b.dive.bomb));
 }
 function readyFireBirds(r){
-  const ready=fireBirds(r);
-  return r.flock.filter(b=>b.hp>0).length>1?ready:ready.filter(b=>!(b.fireReadyAt>r.time));
+  return fireBirds(r).filter(b=>!b.dive&&!(b.readyAt>r.time));
 }
 function fireTargets(r){
   return activeEnemies().filter(e=>e.hp>0&&e.x>=r.cam-40&&e.x<=r.cam+W+40&&e.y>=r.camY&&e.y-bodyHeight(e)<=r.camY+H+30)
@@ -63,7 +62,7 @@ function raiseFireFlock(r){
 }
 function fireLaunch(r,bird,target,rain,slot=0){
   bird.dive=null;
-  bird.fireReadyAt=r.time+CROW_COOLDOWN;
+  bird.readyAt=r.time+CROW_COOLDOWN;
   bird.fire={phase:'flight',target,rain,slot,age:0,trail:bird.fire?.trail||[],
     pierce:rain&&slot%2===1,x:target?.x??(rain?clamp(bird.x,r.cam+20,r.cam+W-20):bird.x+r.face*570),y:target?target.y-bodyHeight(target)*.42:rain?street:bird.y};
 }
@@ -92,7 +91,6 @@ function explodeFireBird(r,bird,hit){
   const d=bird.fire;
   const {x,y}=bird;
   bird.fire=null;
-  bird.readyAt=r.time+CROW_COOLDOWN;
   burst(x,y,'#ff592e',20);
   burst(x,y,'#ffbc61',10);
   r.fx.push({x,y,t:.4,color:'#ff5d43',ring:d.rain?FIRE_RADIUS:28});

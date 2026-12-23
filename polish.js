@@ -9,7 +9,7 @@ function isSovereign(enemy){return enemy?.kind.name==='The Red Sovereign';}
 function sovereignRage(enemy){return isSovereign(enemy)&&enemy.hp<=enemy.maxHp/2;}
 function tuneFinalChapter(){
   const kind=chapters[8].demonKind;
-  kind.hp*=2;
+  kind.hp*=3;
   kind.height=246;
   kind.reach=156;
   kind.desc='An obsidian demon wreathed in crimson fire. Its second health bar unleashes faster attacks.';
