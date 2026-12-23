@@ -1,9 +1,17 @@
 // Source rectangles and horizontal torso anchors. Crops exclude adjacent poses.
 const rangedClimb=new Image(),sentries=new Image();
 const castA=new Image(),castB=new Image(),climbCast=new Image(),bailiffPortrait=new Image();
-const castLoads=()=>[[rangedClimb,'ladders'],[sentries,'sentries'],[castA,'crew-a'],[castB,'crew-b'],[climbCast,'climb-cast'],[bailiffPortrait,'bailiff']]
+const vesperArt=new Image();
+const castLoads=()=>[[vesperArt,'vesper'],[rangedClimb,'ladders'],[sentries,'sentries'],[castA,'crew-a'],[castB,'crew-b'],[climbCast,'climb-cast'],[bailiffPortrait,'bailiff']]
   .map(([image,name])=>()=>preload(image,name+'.webp'));
+// Vesper: two strides and idle, staff windup, strike, cast, landing, rise, descent.
+const vesperFrames=[
+  [15,0,167,196,102],[228,0,161,196,85],[435,0,161,196,86],
+  [7,200,184,203,86],[202,232,224,165,96],[427,200,200,203,86],
+  [12,434,169,181,102],[205,405,178,201,94],[418,429,188,186,105]
+];
 const castRows={
+  'Prelate Vesper':[vesperArt,vesperFrames],
   'Harbor Sentry':[sentries,[[25,3,135,162,62],[216,3,95,162,34],[359,4,122,161,54],[519,16,167,149,68]]],
   'Ledger Drone':[sentries,[[24,178,134,162,60],[208,178,94,164,43],[359,178,122,162,61],[520,186,166,155,69]]],
   'Switchyard Runner':[castA,[[13,8,120,149,61],[205,8,87,149,47],[380,13,138,141,64],[556,22,168,132,81]]],
@@ -21,7 +29,31 @@ const rangedFrames=[1,147,295,443,590,738].map((y,i)=>{
   return [[43,y,91,h],[174,y+11,95,h-11],[303,y,91,h]];
 });
 const releaseFrames=[[66,255,137,241],[308,263,156,233],[558,263,151,233]];
+function vesperPose(e){
+  const phase=e.attack?.phase;
+  if(phase==='strike')return 4;
+  if(e.shotPose>0)return 5;
+  if(phase==='windup')return 3;
+  if(e.vy<0)return 7;
+  if(e.vy>0)return 8;
+  if(e.landedUntil>run.time||phase==='recover')return 6;
+  return e.moving?[0,1,2,1][Math.floor(e.travel/20)%4]:1;
+}
 function drawCastMotion(e){
+  if(e.kind.name==='Prelate Vesper'){
+    if(!vesperArt.naturalWidth){
+      const portrait=fullAnimePortrait(e.kind.name);
+      if(portrait)art(...portrait,0,0,e.kind.height);
+      return true;
+    }
+    const pose=vesperPose(e);
+    const [,,w,h,pivot]=vesperFrames[pose];
+    const scale=e.kind.height/196;
+    const bob=pose===0||pose===2?-2:0;
+    art(vesperArt,vesperFrames,pose,(w/2-pivot)*scale,bob,h*scale);
+    if(pose===4||e.strikeGlow>run.time)drawBossStrike(e);
+    return true;
+  }
   const climbing=rangedFrames[climbRows[e.kind.name]];
   const sheet=climbing?rangedClimb:climbCast;
   if(e.climbRoute&&sheet.naturalWidth){

@@ -136,6 +136,7 @@ let rosterEntries=[];
 })();
 function rosterSprite(index){return namedSprite(rosterEntries[index]?.name);}
 function namedSprite(name){
+  if(name==='Prelate Vesper'&&!vesperArt.naturalWidth)return fullAnimePortrait(name);
   const motion=castRows[name];
   if(motion?.[0].naturalWidth)return [...motion,1];
   const campus=campusBosses[name];

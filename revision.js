@@ -68,7 +68,11 @@ function storySide(scene){
     demon?name+' was summoned through the breach. Defeat it to stop it spreading into the city.':antagonistRoles[scene.chapter];
   return '<p class="story-side">'+(demon?'Hostile entity':'Syndicate antagonist')+' · '+reason+'</p>';
 }
+const vesperPanels=['vesper-choir.webp','vesper-ritual.webp'];
+const gatePanels=['sovereign-gate.webp'];
 function comicFrame(scene){
+  if(scene.speaker==='Prelate Vesper')return [vesperPanels,scene.frame==='ritual'?1:0];
+  if(scene.chapter===8&&['ritual','demon'].includes(scene.frame))return [gatePanels,0];
   if(scene.speaker.split(',')[0]===MORROW_NAME||scene.chapter===0&&scene.frame==='boss')return [morrowComicPanels,0];
   const revised=revisedComicFrame(scene);
   if(revised)return revised;

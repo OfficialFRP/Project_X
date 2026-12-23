@@ -257,9 +257,9 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="expansion-districts.js"></script>
 <script src="expansion-sprites.js"></script>
 <script src="expansion-portraits.js"></script>
-<script src="expansion.js?v=shared-story1"></script>
-<script src="cast-motion.js?v=districts2"></script>
-<script src="features.js?v=shared-story1"></script>
+<script src="expansion.js?v=vesper1"></script>
+<script src="cast-motion.js?v=vesper1"></script>
+<script src="features.js?v=vesper1"></script>
 <script src="story-mode.js?v=shared-story1"></script>
 <script src="avatar-art.js"></script>
 <script src="city-map.js"></script>
@@ -289,7 +289,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="abduction-panels.js"></script>
 <script src="element-orbs.js"></script>
 <script src="character-corrections.js"></script>
-<script src="revision.js?v=shared-story1"></script>
+<script src="revision.js?v=vesper1"></script>
 <script src="sky-art.js?v=moon"></script>
 <script src="sky.js?v=districts2"></script>
 <script src="encore.js?v=final-four1"></script>
@@ -446,7 +446,7 @@ const weaponArt=new Image(), maskedWeaponArt=new Image(), profileArt=new Image()
 const alleyArt=new Image(), traversalArt=new Image(), bossesArt=new Image(), propDetailArt=new Image();
 const creditImages=[new Image(),new Image()];
 const titleArt=new Image(), marrMotion=new Image();
-const titleArtPath="opening-title-command.webp?v=motor";
+const titleArtPath="opening-title-command.webp?v=five";
 const creditMusic=typeof Audio==='function'?new Audio():null;
 function preload(image,url){
   return new Promise(resolve=>{
@@ -1727,7 +1727,9 @@ function moveEnemy(enemy,dx,dt){
   if(enemy.vy>=0)for(const o of r.platforms){
     if(inLane(enemy,o)&&(isSolid(o)||enemy.boss&&!enemy.dropDown&&['roof','escape','tower'].includes(o.kind))&&enemy.x+width>o.x&&enemy.x-width<o.x+o.w&&oldY<=o.y+.8&&enemy.y>=o.y)ground=Math.min(ground,o.y);
   }
-  if(enemy.y>=ground&&enemy.vy>=0){if(ground<street&&!r.platforms.some(o=>roadProp(o)&&o.y===ground&&inLane(enemy,o)&&enemy.x>o.x-width&&enemy.x<o.x+o.w+width))enemy.depth=0;enemy.y=ground;enemy.vy=0;enemy.dropDown=false;}
+  if(enemy.y>=ground&&enemy.vy>=0){
+    if(enemy.kind.name==='Prelate Vesper'&&enemy.vy>140)enemy.landedUntil=r.time+.13;
+    if(ground<street&&!r.platforms.some(o=>roadProp(o)&&o.y===ground&&inLane(enemy,o)&&enemy.x>o.x-width&&enemy.x<o.x+o.w+width))enemy.depth=0;enemy.y=ground;enemy.vy=0;enemy.dropDown=false;}
 }
 function updateBoss(enemy,dt){
   const r=run, kind=enemy.kind;

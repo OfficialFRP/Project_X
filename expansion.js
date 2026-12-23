@@ -30,7 +30,7 @@ for(const [i,c] of laterChapters.entries()){
   c.miniKind={name:c.mini,hp:545+i*72,hit:28+i*4,ranged:22+i*2,speed:122+i*6,reach:77,height:135,color:theme,weakness:i%4,newSprite:i,windup:.37,strikeTime:.23,recovery:.43,lunge:252+i*10,desc:'A gatekeeper in '+c.district+'.'};
   c.enemy={name:c.enemy,hp:129+i*15,hit:21+i*3,speed:114+i*7,reach:48,color:theme,weakness:(i+1)%4,gun:i%2===1,newSprite:i,desc:'An enforcer in '+c.district+'.'};
   c.boss={name:c.boss,hp:920+i*115,hit:38+i*4,ranged:25+i*2,area:39+i*4,speed:135+i*8,reach:86,height:152,color:theme,weakness:(i+2)%4,mainSprite:i+4,newMain:true,windup:.39,strikeTime:.22,recovery:.48,lunge:260+i*12,desc:'Directs the syndicate’s work in '+c.district+'.'};
-  c.demonKind=c.demon?{...c.boss,name:c.demon,hp:1180+i*130,hit:51+i*3,area:53+i*4,weakness:(i+3)%4,demon:true,height:169,desc:'The entity summoned after '+c.boss.name+' sacrifices himself.'}:null;
+  c.demonKind=c.demon?{...c.boss,name:c.demon,hp:1180+i*130,hit:51+i*3,area:53+i*4,weakness:(i+3)%4,demon:true,height:169,desc:'The entity summoned after '+c.boss.name+' completes the sacrifice.'}:null;
   c.dialogue=c.scenes;
 }
 const expansionCashAchievements=[
