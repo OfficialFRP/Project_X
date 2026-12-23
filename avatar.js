@@ -147,9 +147,10 @@ function avatarPose(r){
 
 function updatePatrol(enemy,dt){
   const r=run, dx=r.x-enemy.x, dy=Math.abs(r.y-enemy.y);
-  const sight=(enemy.gun?650:360)*(activeOrb(r)==='green'?1.24:1);
+  const level=challenge();
+  const sight=(enemy.gun?650:360)*level.sight*(activeOrb(r)==='green'?1.24:1);
   const height=enemy.home?118:105;
-  if(r.survival||Math.abs(dx)<sight&&dy<height)enemy.alert=1.35;
+  if(r.survival||Math.abs(dx)<sight&&dy<height)enemy.alert=1.35*level.sight;
   else enemy.alert=Math.max(0,enemy.alert-dt);
   const targeting=enemy.alert>0;
   let direction=0, speed=0;
@@ -157,19 +158,19 @@ function updatePatrol(enemy,dt){
     enemy.face=Math.sign(dx)||enemy.face;
     const reach=enemy.kind.reach;
     if(enemy.gun&&r.time>=enemy.nextShot&&dy<105&&Math.abs(dx)<sight){
-      fireEnemy(enemy);enemy.nextShot=r.time+enemyShotInterval(3);
+      fireEnemy(enemy);enemy.nextShot=r.time+enemyShotInterval(3)*level.interval;
     }
     if(aligned(enemy,r)&&Math.abs(dx)<reach&&dy<43&&enemy.cool<=0){
       if(damageX(enemy.kind.hit,enemy.x))r.cash=Math.max(0,r.cash-(enemy.kind.steal||0));
-      enemy.cool=1;
+      enemy.cool=level.interval;
     }
     direction=Math.abs(dx)>(enemy.gun?160:reach-9)?enemy.face:0;
-    speed=enemy.kind.speed;
+    speed=enemy.kind.speed*level.speed;
   }else{
     const crow=enemy.kind.weapon&&liveCrows().find(bird=>Math.hypot(bird.x-enemy.x,bird.y-enemy.y+42)<435);
     if(crow&&r.time>=enemy.nextShot){
       enemy.face=Math.sign(crow.x-enemy.x)||enemy.face;
-      fireEnemy(enemy,crow);enemy.nextShot=r.time+enemyShotInterval(2.65);
+      fireEnemy(enemy,crow);enemy.nextShot=r.time+enemyShotInterval(2.65)*level.interval;
     }
     const xMin=enemy.home?enemy.home.x+22:Math.max(25,enemy.patrolCenter-92);
     const xMax=enemy.home?enemy.home.x+enemy.home.w-22:enemy.patrolCenter+92;
@@ -183,6 +184,6 @@ function updatePatrol(enemy,dt){
       speed=enemy.kind.speed*.52;
     }
   }
-  if(enemy.shotPose>.19||enemy.cool>.86)direction=0;
+  if(enemy.shotPose>.19||enemy.cool>.86*level.interval)direction=0;
   moveEnemy(enemy,direction*speed*dt,dt);
 }

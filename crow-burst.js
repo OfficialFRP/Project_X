@@ -218,7 +218,7 @@ function updateGather(r){
     return;
   }
   const x=r.x,y=r.y-43;
-  r.gather=null;r.silverUntil=r.time+10;
+  r.gather=null;r.silverUntil=r.time+20;
   r.crowGuard=false;r.crowHold=null;r.charge=null;r.pendingCards.length=0;
   r.comboJump=false;r.holdDown=0;
   r.crowWaves??=[];

@@ -20,7 +20,7 @@ const lessons=[
  ['barrage','Flock barrage','Z × 2','Two fast taps. Give the flock a target.','Double-tap Z near bots','Tap Z twice within 0.3 seconds. Without nearby enemies the flock scatters. Practice replenishes lost crows.',r=>r.flock.some(b=>b.dive?.bomb)],
  ['fire','Fire crow','Shift','Send a burning crow toward the nearest bot.','Tap Shift','Tap either Shift key. A ready crow seeks a target and ignites on impact.',r=>r.flock.some(b=>b.fire?.phase==='flight')],
  ['rain','Crow rain','Hold Shift','Raise the flock. Now let the fire rain down.','Hold and release Shift','Hold Shift until crows hover above you, then release to rain them down. Allow time for crows to recharge.',r=>r.flock.some(b=>b.fire?.rain)],
- ['burst','Crow burst','Z + Space','Hold Z through your second jump. Keep Space down.','Charge and release a burst','Hold Z. Jump, then hold the second Space for at least a quarter second. Keep Z down and release Space to fire. Charge for 1.25 seconds after the meter appears. With 50 living crows, the flock takes half damage. At 100%, release Space to draw them into X for 10 seconds of Awakened. X is invulnerable and moves 50% faster. Release B for lightning or hold 0.38 s first to chain it. Tap V for sky strikes. Tap or hold C for Electric Smash. Steer on the way down and back up. Impact defeats every enemy on screen. Steer left or right and hold Down to descend.',(r,t)=>t.burstDone],
+ ['burst','Crow burst','Z + Space','Hold Z through your second jump. Keep Space down.','Charge and release a burst','Hold Z. Jump, then hold the second Space for at least a quarter second. Keep Z down and release Space to fire. Charge for 1.25 seconds after the meter appears. With 50 living crows, the flock takes half damage. At 100%, release Space to draw them into X for 20 seconds of Awakened. X is invulnerable and moves 50% faster. Release B for lightning or hold 0.38 s first to chain it. Tap V for sky strikes. Tap or hold C for Electric Smash. Steer on the way down and back up. Impact defeats every enemy on screen. Steer left or right and hold Down to descend.',(r,t)=>t.burstDone],
  ['blink','Shadow step','← × 2 / → × 2','Double-tap a direction. Be there in a flash.','Teleport sideways','Tap Left or Right twice quickly. Bots near either end are stunned for one second. Platforms limit how far you can go.',r=>r.blink?.done&&!r.blink.card],
  ['run','Sprint','→ × 3','Three taps, then hold the last one.','Sprint','Triple-tap Left or Right quickly and keep the third press down. The second press teleports you.',r=>r.sprint&&Math.abs(r.vx)>305],
  ['anchor','Anchor step','Enter','Face a rooftop anchor. I’ll meet you up there.','Teleport to an anchor','Press Enter to teleport to the nearest anchor ahead. Turn around if you reach the last building.',r=>r.blink?.done&&r.blink.card],
@@ -268,7 +268,7 @@ function animateMove(canvas,now){
         if(t<.4)r.crowBurst={started:r.time-t*8,face:1};
         else if(t<.64)r.gather={start:r.time-(t-.4)/.24*COLLAPSE_TIME,face:1};
         else{
-          r.silverUntil=r.time+10;
+          r.silverUntil=r.time+20;
           r.crowWaves=[{x:r.x,y:r.y-43,started:r.time-(t-.64)*2.6,echoes:[],silver:true,radius:500}];
         }
       }else if(id==='burst'){

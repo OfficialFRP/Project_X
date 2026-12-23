@@ -56,7 +56,7 @@ function survivalBounds(r){
 function spawnSurvivalWave(r,number){
   const pool=chapters.flatMap(chapterOpponents), final=number===SURVIVAL_ROUNDS;
   const bossList=final?pool:pool.slice(Math.max(0,number-4)*2,Math.max(0,number-4)*2+Math.max(0,number-3));
-  const regulars=final?0:Math.ceil(1.25*Math.max(8+number,4+number*2));
+  const regulars=final?challenge().extra*2:Math.ceil(challenge().wave*Math.max(8+number,4+number*2));
   const count=regulars+bossList.length;
   const spacing=(SURVIVAL_LENGTH-460)/Math.max(1,count-1);
   function spawnX(i){
