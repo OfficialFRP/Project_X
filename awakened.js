@@ -2,19 +2,23 @@
 const awakenedArt=new Image(),CHAIN_TIME=.38;
 const awakenedFrames=[[96,0,122,282],[397,0,176,282],[79,306,133,300],[389,337,161,221]];
 function awPoint(e){return [e.x,e.y+depth(e)-bodyHeight(e)*.5];}
-function awTargets(r){
+function awTargets(r,smash=false){
   return activeEnemies().filter(e=>{
     const [x,y]=awPoint(e);
+    if(smash){
+      const half=bodyHeight(e)/2;
+      return e.hp>0&&x+half*.55>=r.cam&&x-half*.55<=r.cam+W&&y+half>=r.camY&&y-half<=r.camY+H;
+    }
     return e.hp>0&&x>=r.cam&&x<=r.cam+W&&y>=r.camY&&y<=r.camY+H;
   });
 }
 function awEffect(r,type,data){
   (r.storm??=[]).push({type,at:r.time,seed:Math.random()*1000,...data});
 }
-function awHit(r,e,heavy){
+function awHit(r,e,heavy,smash=false){
   if(!e||e.hp<=0)return;
   const [x,y]=awPoint(e),boss=e.boss||e.mainBoss;
-  const damage=boss?(e.maxHp||e.kind.hp||e.hp)*(e.mainBoss?.12:.32)*(heavy?1:.4):heavy?e.hp+1:70;
+  const damage=smash?e.hp+1:boss?(e.maxHp||e.kind.hp||e.hp)*(e.mainBoss?.12:.32)*(heavy?1:.4):heavy?e.hp+1:70;
   strike(e,damage/playerDamageScale(),'ranged');
   if(e.hp<=0){
     awEffect(r,'flash',{x,y,enemy:{...e,hp:1,hit:0}});
@@ -34,8 +38,8 @@ function awCast(r,code){
   }
   if(code==='KeyC'){
     if(r.thunderDive){r.thunderDive.repeat=true;return;}
-    r.grapple=null;r.climbing=false;r.vx=r.vy=0;
-    r.thunderDive={at:r.time,ground:street};
+    r.grapple=null;r.climbing=false;r.vy=0;r.slam=r.comboJump=false;
+    r.thunderDive={at:r.time,ground:street+depth(r)<=r.camY+H?street:r.camY+H-24-depth(r)};
   }
 }
 function awRelease(r,cancel){
@@ -68,9 +72,10 @@ function tickAwakened(r){
     if(age>=.105&&!d.hit){
       d.hit=true;
       const x=r.x,y=d.ground+depth(r);
-      awEffect(r,'impact',{x,y});
+      awEffect(r,'impact',{x,y,radius:crowBurstCoverage(r,x,y)});
       sound('burst');burst(x,y-5,'#b383ff',28);
-      for(const e of [...activeEnemies()])if(e.hp>0&&Math.hypot(e.x-x,e.y+depth(e)-y)<200)awHit(r,e,true);
+      // Snapshot before boss deaths change the active encounter.
+      for(const e of new Set(awTargets(r,true)))awHit(r,e,true,true);
     }
     if(age>=.26){
       r.thunderDive=null;
@@ -84,13 +89,14 @@ function tickAwakened(r){
       if(r.time-f.at>=.067){f.hit=true;awHit(r,f.target,true);}
     }
   }
-  r.storm=r.storm.filter(f=>r.time-f.at<.38);
+  r.storm=r.storm.filter(f=>r.time-f.at<(f.type==='impact'?.56:.38));
 }
 function diveOffset(r){
   const d=r.thunderDive;
   if(!d)return 0;
   const age=r.time-d.at;
-  return (d.ground-r.y)*(age<.105?(age/.105)**2:Math.max(0,1-(age-.105)/.155)**3);
+  const t=d.hit?clamp((age-.135)/.125,0,1):0;
+  return (d.ground-r.y)*(d.hit?(1-t)**2:(age/.105)**2);
 }
 function drawAwPose(r){
   const pose=r.thunderDive?3:r.skyPose>r.time?2:r.arcStart!=null?0:r.handPose>r.time?1:-1;
@@ -106,15 +112,15 @@ function drawAwPose(r){
   ctx.restore();return true;
 }
 // A fixed seed holds each descending bolt together as its leading edge travels.
-function stormBolt(a,b,seed,progress=1,width=1){
+function stormBolt(a,b,seed,progress=1,width=1,fine=false){
   const dx=b[0]-a[0],dy=b[1]-a[1],dist=Math.max(1,Math.hypot(dx,dy));
   const n=Math.ceil(dist/13)+3,points=[a],forks=[];
   const noise=i=>Math.sin(i*71+seed*26)*Math.cos(i*13+seed);
   for(let i=1;i<=Math.ceil(n*progress);i++){
-    const t=Math.min(progress,i/n),bend=Math.sin(t*Math.PI)*Math.min(32,dist*.14)*(noise(i)+.7*Math.sin(t*13+seed));
+    const t=Math.min(progress,i/n),bend=Math.sin(t*Math.PI)*(fine?Math.min(6,dist*.035):Math.min(32,dist*.14))*(noise(i)+.7*Math.sin(t*13+seed));
     const x=a[0]+dx*t-bend*dy/dist,y=a[1]+dy*t+bend*dx/dist;
     points.push([x,y]);
-    if(i%5===2)forks.push([[x,y],[x+noise(i+2)*24,y+9],[x+noise(i+2)*35+7,y+16],[x+noise(i+2)*51,y+31]]);
+    if(!fine&&i%5===2)forks.push([[x,y],[x+noise(i+2)*24,y+9],[x+noise(i+2)*35+7,y+16],[x+noise(i+2)*51,y+31]]);
   }
   if(points.length<2)return;
   ctx.save();ctx.lineJoin=ctx.lineCap='round';
@@ -125,31 +131,58 @@ function stormBolt(a,b,seed,progress=1,width=1){
 function drawStorm(r){
   for(const f of r.storm||[]){
     const age=r.time-f.at,t=age/.38;
+    if(f.type==='impact'){drawSmashWave(f,age);continue;}
     ctx.save();ctx.globalAlpha=Math.min(1,(1-t)*1.6);
     if(f.type==='sky'){
       stormBolt(f.from,f.to,f.seed,Math.min(1,age/.067),1.5);
       if(f.hit)stormBolt(f.to,[f.to[0]+15,r.camY+H],f.seed+1,Math.min(1,(age-.067)/.045),.7);
     }else if(f.type==='stream'){
       const origin=f.hand?[r.x+40*r.face,r.y+depth(r)-66+diveOffset(r)]:f.from;
-      stormBolt(origin,f.to,f.seed+Math.floor(age*42),1,f.heavy?1.4:1);
-      stormBolt(origin,f.to,f.seed+Math.floor(age*32)+17,1,.45);
+      stormBolt(origin,f.to,f.seed+Math.floor(age*22),1,f.heavy?.76:.53,true);
     }else{
-      const ground=f.type==='impact';
-      if(!ground&&age<.09){
+      if(age<.09){
         ctx.save();ctx.filter='brightness(0) invert(1)';ctx.translate(0,depth(f.enemy));drawEnemy(f.enemy);ctx.restore();
       }
       ctx.translate(f.x,f.y);
-      if(ground){
-        ctx.strokeStyle='#eddfff';ctx.lineWidth=5*(1-t);ctx.beginPath();
-        ctx.ellipse(0,0,210*Math.sqrt(t),38*Math.sqrt(t),0,0,Math.PI*2);ctx.stroke();
-      }
-      const n=ground?12:7;
+      const n=7;
       for(let j=0;j<n;j++){
-        const angle=ground?-Math.PI*j/(n-1):j*6.283/n+f.seed;
-        const radius=(ground?190:75)*Math.sqrt(t)*(.85+.15*Math.sin(j+f.seed));
+        const angle=j*6.283/n+f.seed;
+        const radius=75*Math.sqrt(t)*(.85+.15*Math.sin(j+f.seed));
         stormBolt([0,0],[radius*Math.cos(angle),radius*Math.sin(angle)],f.seed+j,1,.7);
       }
     }
     ctx.restore();
   }
+}
+
+function drawSmashWave(f,age){
+  const t=clamp(age/.56,0,1),radius=8+f.radius*(1-(1-t)**2);
+  ctx.save();ctx.translate(f.x,f.y);
+  // Local white detonation keeps repeated hits readable without washing out the screen.
+  if(age<.2){
+    const size=95+age*800;
+    const glow=ctx.createRadialGradient(0,0,0,0,0,size);
+    glow.addColorStop(0,'#fff');glow.addColorStop(.34,'#f7faffee');
+    glow.addColorStop(.65,'#af87ffaa');glow.addColorStop(1,'#722fff00');
+    ctx.globalAlpha=1-age/.2;ctx.fillStyle=glow;ctx.fillRect(-size,-size,2*size,2*size);
+    for(let j=0;j<14;j++){
+      const a=-Math.PI*j/13,reach=size*(.72+.25*Math.sin(j*9+f.seed));
+      stormBolt([0,0],[Math.cos(a)*reach,Math.sin(a)*reach],f.seed+j,1,.84);
+    }
+  }
+  ctx.globalAlpha=1-t*t;
+  ctx.shadowColor='#a850ff';ctx.shadowBlur=14;
+  for(const [inset,color,width] of [[0,'#925aff99',17],[0,'#fff',4],[15,'#d6baff',2],[34,'#813fff',3]]){
+    ctx.strokeStyle=color;ctx.lineWidth=width;
+    ctx.beginPath();ctx.arc(0,0,Math.max(1,radius-inset),0,Math.PI*2);ctx.stroke();
+  }
+  const rim=[],n=Math.ceil(radius*.32)+30;
+  for(let j=0;j<n;j++){
+    const a=j*2*Math.PI/n;
+    const d=radius+Math.sin(j*14.3+f.seed+Math.floor(age*32))*12+5*Math.cos(j*5);
+    rim.push([Math.cos(a)*d,Math.sin(a)*d]);
+  }
+  rim.push(rim[0]);
+  line('#6f27ff',5,...rim);line('#ecffff',1.8,...rim);
+  ctx.restore();
 }

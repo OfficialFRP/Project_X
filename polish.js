@@ -49,10 +49,12 @@ function flockDestination(r,index,guardIndex,count){
   const space=clamp((-r.y-610)/840,0,1);
   const seed=index*2.399963;
   const nearX=r.x+Math.cos(seed)*((index%7)*18+44)+Math.sin(r.time*1.8+seed)*24;
-  const nearY=r.y-94+Math.sin(seed)*((index%5)*10+28);
+  const nearY=r.y-126+Math.sin(seed)*((index%5)*7+20);
   const farX=clamp(r.x+(Math.cos(seed+r.time*(.19+index%5*.05))*(145+index%4*54)),r.cam+32,r.cam+W-32);
   const farY=clamp(r.y-65+Math.sin(seed+r.time*(.27+index%6*.04))*(75+index%5*24),r.camY+25,r.camY+H-30);
-  return [nearX+(farX-nearX)*space,nearY+(farY-nearY)*space];
+  const x=nearX+(farX-nearX)*space;
+  const y=nearY+(farY-nearY-30)*space;
+  return [x,Math.min(y,r.y-112+clamp((Math.abs(x-r.x)-35)*.85,0,145))];
 }
 function drawCrowBarrier(r,birds){
   const guards=birds.filter(b=>!b.dive&&!b.fire);

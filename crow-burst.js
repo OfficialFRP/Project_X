@@ -286,9 +286,22 @@ function silverFlame(r){
     const sx=f*(49+15*p),sy=y-p*150;
     line('#eddfffaa',1.25,[sx,sy],[sx+f*2,sy-8]);
   }
-  for(let side of [-1,1]){
-    const a=side*(45+4*Math.sin(time*9));
-    stormBolt([a,26],[a*.72,-73],Math.floor(time*18)+side,1,.65);
+  // Short discharges trace the outline of the flame, clear of the face.
+  for(const side of [-1,1]){
+    for(let j=0;j<2;j++){
+      const phase=(time*2.7+j*.5+side*.14+1)%1;
+      const path=[];
+      for(let k=0;k<=9;k++){
+        const t=phase*.72+k*.029;
+        const wobble=4*Math.sin(k*8.2+side*3+Math.floor(time*17));
+        path.push([side*(30+20*Math.sin(t*Math.PI)+wobble),47-140*t]);
+      }
+      ctx.globalAlpha=Math.sin(phase*Math.PI);
+      ctx.shadowColor='#8d35ff';ctx.shadowBlur=7;
+      line('#873bfa',3,...path);line('#f6faff',1.25,...path);
+      const [x,y]=path[5];
+      line('#d5beff',1,[x,y],[x+side*9,y-5],[x+side*7,y-9],[x+side*14,y-15]);
+    }
   }
   ctx.restore();
 }
