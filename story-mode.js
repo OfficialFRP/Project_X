@@ -114,11 +114,12 @@ function beginStory(index){
   run.story={index,section:1,phase:'search-mini',kills:0,cores:0,dialogue:0,hazards:[],supportAt:0,supports:0,boss:null};
   storyPanel(index===0?'prologue':'chapter-title');
 }
+function reunionLength(){return boardPages().filter(p=>p.beat==='reunion').length;}
 function previousStoryPanel(){
   const s=run.story;
   if(page==='chapter-title'&&s.index===0){s.dialogue=boardPages().filter(p=>p.beat==='prologue').length-1;storyPanel('prologue');}
   else if(page==='chapter-title'||page==='prologue'&&s.dialogue===0)show('story');
-  else if(page==='ending'){s.dialogue=1;storyPanel('reunion');}
+  else if(page==='ending'){s.dialogue=reunionLength()-1;storyPanel('reunion');}
   else if(page==='thanks')storyPanel('ending');
   else if(s.dialogue>0&&['prologue','comic','reunion'].includes(page)){s.dialogue--;storyPanel(page);}
 }
@@ -137,7 +138,7 @@ function continueStory(){
   }else if(page==='manifestation'){enterStoryBoss(true,true);resume();
   }else if(page==='reunion'){
     s.dialogue++;
-    if(s.dialogue<2)storyPanel('reunion');
+    if(s.dialogue<reunionLength())storyPanel('reunion');
     else storyPanel('ending');
   }else if(page==='ending')storyPanel('thanks');
 }

@@ -14,14 +14,14 @@ function tuneFinalChapter(){
   kind.reach=156;
   kind.desc='An obsidian demon wreathed in crimson fire. Its second health bar unleashes faster attacks.';
   chapters[6].dialogue=[
-    ['Emmy','These carvings show sacrifices and summonings. The syndicate built its pumps right over the ritual chamber.'],
-    ['X','Then we get whoever’s still down here out. We’ll keep moving, but check every door before we pass it.']
+    ['Emmy','A broken nest, carved right into the altar. These are the same occult rituals Oren put you through as a child.'],
+    ['X','I remember a crow tapping on the window after each one. Three taps. I’d tap back so he knew I was still there.']
   ];
   chapters[7].dialogue=[
-    ['Emmy','This office is where they kept the experiment logs. They altered your blood, rewrote your DNA, then wiped your memory.'],
-    ['X','They don’t get to do that again. Call the rescue crew. We’re getting everyone out.'],
-    ['Emmy','They call your DNA purer than any unaltered human’s. The records say sacrificing you would bring through an exceptionally powerful demon.'],
-    ['X','And the other subjects were meant to summon an army. Get the names to the rescue crew. Nobody gets left here.']
+    ['Emmy','I found the final entry. After years of occult rituals and demonic experiments, they infused your bloodstream with crow DNA.'],
+    ['X','That night I tore the door off its hinges. I outran their cars. When I reached for the fence, lightning shot from my hands.'],
+    ['Emmy','You could see through the crows’ eyes and command the entire flock. The Choir planned to sacrifice you to give the Red Sovereign that power.'],
+    ['X','Kuro showed me a way out. I sent the picture back on a spark, and every crow turned with me. Emmy, get those names to the rescue crews.']
   ];
 }
 function revisedComicFrame(scene){

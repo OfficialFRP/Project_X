@@ -6,7 +6,7 @@ const laterChapters=[
  outro:'Emmy copies the passenger list and takes it to the survivors. X follows the official stamp to the archive.'},
  {title:'The Unwritten',district:'Municipal archive',color:'#efc27b',activity:'Erased records and illegal experiments',enemy:'Ledger Bailiff',mini:'Warden Knox',boss:'Archivist Marr',
  intro:'The archive contains two versions of the city’s records. One copy lists X as a missing child. The other calls him a successful trial.',
- scenes:[['X','They put a number where my name should be. That’s why the falls and the broken bones never caught up with me.'],['Emmy','They altered what your body can do. What you chose to do with it was yours.']],
+ scenes:[['X','That’s my picture in the margin. Listen to this. “When the nest is broken, the child who hears a thousand wings shall call the lost home.”'],['Emmy','The ancient prophecy of the Broken Nest. X, you’re the chosen one. Oren had you taken when you were little because of this verse.']],
  arrival:['You were meant to come back when the project was ready. Nobody expected you to come back with evidence.'],
  outro:'A maintenance drawing places the next installation under the old pump district.'},
  {title:'Below the Waterline',district:'Flooded pumping station',color:'#7fddbd',activity:'The first occult breach',enemy:'Pump Sentinel',mini:'Diver Harker',boss:'Engineer Cairn',demon:'The Drowned Voice',
@@ -21,9 +21,9 @@ const laterChapters=[
  outro:'The basilica falls quiet. In the surviving files, one address links the occult leader to X’s childhood records.'},
  {title:'The Last Door',district:'Biomedical tower',color:'#ff939c',activity:'The origin of Project X',enemy:'Redline Enforcer',mini:'The Ash Guardian',boss:'Dr. Oren',demon:'The Red Sovereign',
  intro:'Emmy waits at the tower service exit with the evacuation crews. X enters the complex where the experiments began.',
- scenes:[['Dr. Oren','I signed the papers that erased your name. I know exactly what you can carry across that threshold.'],['X','My name is X. You don’t get to decide what that means.']],
+ scenes:[['Dr. Oren','We wiped your memory, X. Still you called the flock. Imagine what the Red Sovereign could command with you as his vessel.'],['X','You took my name. Kuro remembered my call. And right now my flock is leading your captives out.']],
  arrival:['I thought I’d need you to open it. The Choir will have my life instead.'],
- outro:'At dawn, the last evacuees reach the street. Emmy takes X’s hand, and they walk away from the tower together.'}
+ outro:'At dawn, X and Emmy walk hand in hand above the city. Somewhere behind them, Kuro calls. This time X sends back a picture of the two of them walking home.'}
 ];
 for(const [i,c] of laterChapters.entries()){
   const theme=c.color;

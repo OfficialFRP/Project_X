@@ -227,7 +227,7 @@ function openSpriteViewer(name,[image,frames,index,filter='none'],smooth=false){
 }
 const extraScenes=[
  {speaker:'Emmy',text:'I’m not asking you to forget who you were. I’m asking you what you’re going to do next.',panel:0},
- {speaker:'X',text:'She circled a shipment number. If I can find the matching crate, I can trace her route.',panel:1},
+ {speaker:'X',text:'Emmy circled a shipment number. I picture it and send a spark back to Kuro. Now the whole flock is looking for that crate.',panel:1},
  {speaker:'Lucian Morrow',text:'Rime screened the shipment. If you want the woman, the docks have already filed her transfer.',panel:2},
  {speaker:'Calder',text:'So you got past Kiln. Look at the receipt. That’s Seraph’s seal.',panel:3},
  {speaker:'Seraph',text:'Emmy got people out through the service hall. Null has the last access log.',panel:4},
@@ -291,6 +291,7 @@ function drawDialoguePortraits(root){
   }
 }
 function sceneArt(scene){
+  if(scene.art)return '<img class="comic-image comic-stage" src="'+scene.art+'" alt="'+scene.alt+'">';
   const name=scene.speaker.split(',')[0];
   const chapter=chapters[scene.chapter];
   // Illustration selection follows the dialogue, so inserted pages cannot shift the art.
@@ -309,7 +310,7 @@ function prologuePanels(){
   }));
   panels.splice(4,0,
     {speaker:'Emmy',frame:'abduction',text:'They have the door covered. If I slide the duplicate freight receipt under the threshold, X will know where to look.'},
-    {speaker:'X',frame:'break-in',text:'Glassworks. I know that loading bay. They never fixed the latch on the east window.'}
+    {speaker:'X',frame:'break-in',text:'Glassworks. I close my eyes and there’s the loading bay, seen from above. Kuro’s showing me the way in.'}
   );
   return panels;
 }
@@ -323,7 +324,7 @@ const chapterBeats=[
   ['The card reader is still blinking. Someone used it recently.','Hand over the card, X. Seraph wants every exit sealed.','Three fragments should unlock the route to Seraph.'],
   ['Emmy, keep talking. I can hear you through the wall.','Nobody gets through this door while I’m standing.','Three more fragments and I can bypass Null’s security.'],
   ['I can hear a train below us. That platform is still in use.','Step back from the tracks. Graves wants that list destroyed.','Three more fragments will tell us where Graves signed those orders.'],
-  ['Emmy, look at the date. This file goes back to my childhood.','Close the register, X. You won’t like what you find.','Three more fragments and we can get into Marr’s vault.'],
+  ['Oren marked my file with a broken nest.','Close the register, X. You won’t like what you find.','Three more fragments and we can get into Marr’s vault.'],
   ['The water’s rising. We need that pump log.','Cairn sealed these tunnels. Turn back while you can.','Three more fragments will open the pump chamber.'],
   ['Those bells are a signal. The Choir is getting ready.','Vesper promised us salvation. Look what we got instead.','Three more fragments and we can reach Vesper before the last bell.'],
   ['Emmy, get everyone clear. I can feel the air changing.','Oren said you’d come back. I’ve been waiting.','Three more fragments. Then I can get through to Oren.']
@@ -363,9 +364,11 @@ function boardPages(){
     }
     if(i<chapters.length-1)add(i,'transition',{...transitionScene(i),frame:'departure'});
     else{
-      add(i,'reunion',{speaker:'Emmy',frame:'embrace',text:'The tower is empty. Whatever they built into you, you used it to get everyone out.'});
-      add(i,'reunion',{speaker:'X',frame:'embrace',text:'You gave me a choice, Emmy. That’s how I found my way back.'},1);
-      add(i,'ending',{speaker:'Found You',frame:'embrace',text:'Emmy pulls X close as sirens approach. Behind them, flames light the sky over the biomedical tower.'});
+      add(i,'reunion',{speaker:'X',art:'nest-105.webp',alt:'X directs the flock and two firefighters to the east stairwell.',text:'Wait! Kuro just showed me two people on the east stairs. Follow the crows! Kuro, take them in!'});
+      add(i,'reunion',{speaker:'X',art:'nest-106.webp',alt:'Kuro watches from the rail as firefighters help two survivors down the stairs.',text:'I can see through Kuro’s eyes. The firefighters have them both. Easy, buddy. Stay on that rail until they’re down.'},1);
+      add(i,'reunion',{speaker:'Emmy',art:'nest-107.webp',alt:'Emmy checks the list as an EMT bandages a survivor and police secure the street.',text:'The EMT’s wrapping her arm. Police have the street closed off. That’s the last two names on my list, X. Everyone’s out.'},2);
+      add(i,'reunion',{speaker:'X',art:'nest-108.webp',alt:'X and Kuro touch foreheads, joined by a violet spark.',text:'He rests his head against mine. Three little sparks. I answer with three of my own. I’m still here, Kuro.'},3);
+      add(i,'ending',{speaker:'Found You',frame:'embrace',text:'Emmy holds X close as the tower burns behind them. “You brought everyone home,” she whispers. “I’m glad you came home, too.”'});
       add(i,'thanks',{speaker:'Thank you for playing',frame:'dawn',text:c.outro});
     }
   });
