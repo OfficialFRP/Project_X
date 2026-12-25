@@ -13,14 +13,10 @@ const extraSkins=[
   {name:'Pink Hopper',chapter:4,description:'Pink bunny tracksuit with floppy ears'},
   {name:'Crowshade',chapter:4,description:'Black cloak and flapping crow wings'}
 ];
-const rewardSkins=[
-  {name:'Rooftop Runner',achievement:'distance',description:'Midnight jacket with silver runner stripes'},
-  {name:'Card Duelist',achievement:'collector',description:'White and burgundy coat with diamond detailing'},
-  {name:'Gilded Detective',achievement:'ledger',description:'Charcoal and gold detective armor'}
-];
+const bonusAchievements=new Set(['distance','collector','ledger']);
 function achievementCash(id){
   const index=achievements.findIndex(item=>item.id===id);
-  return index<0?0:35+Math.floor(index/5)*15+(rewardSkins.some(skin=>skin.achievement===id)?45:0);
+  return index<0?0:35+Math.floor(index/5)*15+(bonusAchievements.has(id)?45:0);
 }
 function payAchievements(){
   let amount=0;
@@ -79,9 +75,9 @@ function buyShoe(i){
 function skinList(){
   return '<div class="skin-grid">'+skins.map((skin,i)=>{
     if(skin.retired)return '';
-    const unlocked=skinUnlocked(i), extra=extraSkins[i-3], reward=rewardSkins[i-8];
-    const rule=reward?'Achievement · '+achievements.find(a=>a.id===reward.achievement).name:extra?'Clear '+extra.chapter+' chapter'+(extra.chapter===1?'':'s'):i===1?'Travel 100 m':i===2?'Own all decks':'Starter outfit';
-    return '<article><button class="portrait-button" data-view-skin="'+i+'" aria-label="View '+skin.name+'"><canvas class="portrait" data-skin-portrait="'+i+'" width="144" height="138" aria-hidden="true"></canvas></button><b>'+skin.name+'</b><small>'+((extra||reward)?.description||rule)+'</small><small>'+(unlocked?'Unlocked · ':'')+rule+'</small><button data-skin="'+i+'" '+(!unlocked||profile.skin===i?'disabled':'')+'>'+(profile.skin===i?'Equipped':unlocked?'Equip':'Locked')+'</button></article>';
+    const unlocked=skinUnlocked(i), extra=extraSkins[i-3];
+    const rule=extra?'Clear '+extra.chapter+' chapter'+(extra.chapter===1?'':'s'):i===1?'Travel 100 m':i===2?'Own all decks':'Starter outfit';
+    return '<article><button class="portrait-button" data-view-skin="'+i+'" aria-label="View '+skin.name+'"><canvas class="portrait" data-skin-portrait="'+i+'" width="144" height="138" aria-hidden="true"></canvas></button><b>'+skin.name+'</b><small>'+(extra?.description||rule)+'</small><small>'+(unlocked?'Unlocked · ':'')+rule+'</small><button data-skin="'+i+'" '+(!unlocked||profile.skin===i?'disabled':'')+'>'+(profile.skin===i?'Equipped':unlocked?'Equip':'Locked')+'</button></article>';
   }).join('')+'</div>';
 }
 function thumbnail(canvas,image,frames,index,filter='none',smooth=false){

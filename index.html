@@ -259,7 +259,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="expansion-portraits.js"></script>
 <script src="expansion.js?v=broken-nest1"></script>
 <script src="cast-motion.js?v=vesper1"></script>
-<script src="features.js?v=grips1"></script>
+<script src="features.js?v=skins6"></script>
 <script src="story-mode.js?v=broken-nest1"></script>
 <script src="avatar-art.js"></script>
 <script src="city-map.js"></script>
@@ -379,7 +379,7 @@ const achievements = [
 const skins = [
   {name:'Original',filter:'none'},
   {name:'Retired',filter:'none',retired:true},
-  {name:'Retired',filter:'none',retired:true},...[...extraSkins,...rewardSkins].map(skin=>({...skin,filter:'none'}))
+  {name:'Retired',filter:'none',retired:true},...extraSkins.map(skin=>({...skin,filter:'none'}))
 ];
 const newProfile = name => ({name,cash:0,owned:[0],deck:0,weapons:[],weapon:-1,crowAuto:true,storyCleared:[],achievementPayouts:[],shoes:[0],shoe:0,best:0,sound:true,skin:0,avatar:'x',orbs:0,elementOrbs:{},orbChoice:'gold',achievements:[]});
 const SAVE_SLOT_COUNT=5;
@@ -408,8 +408,7 @@ function unlock(id){
   if(profile.achievements.includes(id))return;
   profile.achievements.push(id);
   const {amount}=payAchievements();
-  const outfit=rewardSkins.find(skin=>skin.achievement===id);
-  if(run)run.notice={text:achievements.find(a=>a.id===id).name+' · +$'+amount+(outfit?' · '+outfit.name+' unlocked':''),t:3.5};
+  if(run)run.notice={text:achievements.find(a=>a.id===id).name+' · +$'+amount,t:3.5};
   save();
 }
 function applyKingUnlocks(){
@@ -636,9 +635,8 @@ function credit(index=0){
   creditTimer=setTimeout(()=>credit(index+1),3000);
 }
 function skinUnlocked(i){
-  if(skins[i]?.retired)return false;
+  if(!skins[i]||skins[i].retired)return false;
     if(i===0||king())return true;
-  if(i>=8)return profile.achievements.includes(rewardSkins[i-8]?.achievement);
   if(i>=3)return chaptersCleared()>=extraSkins[i-3].chapter;
   return profile.achievements.includes(i===1?'distance':'collector');
 }
