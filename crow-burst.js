@@ -130,9 +130,6 @@ function drawCrowBurstPose(r){
   ctx.globalAlpha=charging?.45+progress*.42:clamp((r.crowBurstPose.until-r.time)*2.4,0,1);
   ctx.fillStyle=glow;ctx.fillRect(cx-size,cy-size,size*2,size*2);
   ctx.globalAlpha=1;
-  if(profile.skin>=3||profile.avatar==='emmy'&&emmyAvailable()){
-    ctx.restore();return dressedPose(r);
-  }
   ctx.translate(cx,r.y);ctx.scale(charging?charging.face:r.crowBurstPose.face,1);
   if(charging){ctx.translate(0,-43);ctx.rotate(.19);ctx.translate(0,43);}
   ctx.shadowColor=progress>.55?'#fffdfa':'#ff263e';
@@ -140,7 +137,7 @@ function drawCrowBurstPose(r){
   const emmy=profile.avatar==='emmy'&&emmyAvailable();
   const height=charging?56:84;
   ctx.filter='brightness('+(1+Math.pow(progress,3)*.66)+')';
-  if(crowBurstArt.naturalWidth){
+  if(profile.skin<3&&crowBurstArt.naturalWidth){
     art(crowBurstArt,crowBurstFrames,(emmy?2:0)+(charging?0:1),0,charging?-13:0,height);
     if(charging&&!emmy){
       ctx.shadowBlur=0;
@@ -150,7 +147,12 @@ function drawCrowBurstPose(r){
     if(r.masked){
       line('#181527',7,[4,charging?-56:-69],[15,charging?-53:-66]);
     }
-  }else{ctx.restore();return false;}
+  }else{
+    const pose=charging?outfitMotion(profile.skin,emmy,3):armsOutJump(profile.skin,emmy);
+    if(pose?.[0]?.naturalWidth)art(...pose,0,charging?-13:0,height);
+    else if(crowBurstArt.naturalWidth)art(crowBurstArt,crowBurstFrames,(emmy?2:0)+(charging?0:1),0,charging?-13:0,height);
+    else{ctx.restore();return false;}
+  }
   ctx.restore();
   return true;
 }
@@ -194,7 +196,7 @@ const silverX=new Image(), COLLAPSE_TIME=.42;
 function fullFlock(r){
   return r.flock.length>=MAX_CROWS&&r.flock.filter(b=>b.hp>0).length>=MAX_CROWS;
 }
-function silverReady(r){return fullFlock(r);}
+function silverReady(r){return profile.avatar!=='emmy'&&fullFlock(r);}
 function silverActive(r){return r.time<r.silverUntil;}
 function gatherFlock(r){
   r.gather={start:r.time,face:r.face};
@@ -306,7 +308,6 @@ function silverFlame(r){
 }
 function drawSilverX(r){
   silverFlame(r);
-  if(dressedStorm(r))return;
   if(drawAwPose(r))return;
   const action=r.attack||r.throwAnim||r.crawling||r.slam||r.grapple||r.climbing||r.flagPose||r.crowBurst;
   if(action||!silverX.naturalWidth){

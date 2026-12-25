@@ -264,7 +264,6 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="avatar-art.js"></script>
 <script src="city-map.js"></script>
 <script src="avatar.js?v=districts2"></script>
-<script src="wardrobe.js?v=grips1"></script>
 <script src="shop-sprites.js"></script>
 <script src="boss-effects.js"></script>
 <script src="motion-costumes-a.js?v=orb"></script>
@@ -305,7 +304,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="pacing.js?v=steps"></script>
 <script src="sovereign-fx.js?v=morrow"></script>
 <script src="crow-burst-art.js"></script>
-<script src="crow-burst.js?v=outfits1"></script>
+<script src="crow-burst.js?v=final-four1"></script>
 <script src="morrow.js"></script>
 <script src="awakened.js?v=final-four1"></script>
 <script src="tutorial.js?v=shared-story1"></script>
@@ -1043,7 +1042,7 @@ function jump(key){
     run.jumps++;
     if(run.jumps===2)trackAchievement('double');
     if(run.jumps>=2&&profile.skin===7)run.wingStart=run.time;
-    if(run.jumps%2===0){run.flip=.34;run.flipDirection=1;}
+    else if(run.jumps%2===0){run.flip=.34;run.flipDirection=1;}
     if(run.jumps>=4)unlock('noair');
   }else return;
   run.climbing=false;
@@ -1286,7 +1285,7 @@ function weaponStroke(attack){
   const [start,finish]=angles[attack.weaponIndex];
   return {reach:drive,angle:start+(finish-start)*drive};
 }
-function drawWeaponStroke(attack,sleeve='#eee7ec',glove='#b97654',paintArm=null){
+function drawWeaponStroke(attack,sleeve='#eee7ec',glove='#b97654'){
   const {reach,angle}=weaponStroke(attack);
   const index=attack.weaponIndex;
   const height=[13,13,12,25][index];
@@ -1304,7 +1303,6 @@ function drawWeaponStroke(attack,sleeve='#eee7ec',glove='#b97654',paintArm=null)
     for(const [endX,endY,shoulderX] of [[frontX,frontY,7],[handX,handY,1]]){
       const shoulderY=attack.low?-30:-53;
       const elbow=[(shoulderX+endX)/2,Math.max(shoulderY,endY)+5];
-      if(paintArm){paintArm(shoulderX===7?0:1,elbow,endX,endY);continue;}
       line('#191422',11,[shoulderX,shoulderY],elbow,[endX,endY]);
       line(sleeve,7,[shoulderX,shoulderY],elbow,[endX,endY]);
     }
@@ -2558,7 +2556,7 @@ function drawRopePlayer(r){
   const h=ropeGrip(r);
   ctx.save();
   ctx.translate(h.x,h.y);
-  ctx.rotate(h.angle*.33);
+  ctx.rotate(h.angle);
   ctx.scale(r.face,1);
   ctx.filter=skins[profile.skin]?.filter||'none';
   const height=r.grapple.vertical?75:72-5*Math.min(1,(Math.abs(r.vx)+r.airTrick*800)/380);
@@ -2574,17 +2572,8 @@ function drawRopePlayer(r){
 }
 function drawGrapplePose(r,height){
   const speed=Math.hypot(r.vx,r.vy*.6);
-  const swinging=!r.grapple.vertical&&(speed>=150||Math.abs(r.x-r.grapple.x)>=.48*r.grapple.length);
+  const swinging=!r.grapple.vertical&&speed>=150;
   const emmy=profile.avatar==='emmy'&&emmyAvailable(),skin=profile.skin;
-  const row=(emmy?9:0)+(skin>=3?skin-2:0);
-  if(row&&contactArt.naturalWidth){
-    drawContact(row,swinging?1:0,swinging?70:65,0,0);
-    if(r.masked&&skin!==5){
-      const mx=swinging?-8:1;
-      line("#191527",5,[mx-4,23],[mx+4,22]);
-    }
-    return;
-  }
   const motion=swingSprite(r);
   const refined=rewardMotionFrame(skin,emmy,swinging?3:2);
   if(refined?.[0].naturalWidth){
@@ -2651,7 +2640,7 @@ function drawMoveScene(r,actors,drawAtDepth){
     for(let i=0;i<3;i++)line('#aa96c7',2,[r.x-r.face*(25+i*8),r.y-5-i*8],[r.x-r.face*(49+i*14),r.y-5-i*8]);
     ctx.restore();
   }
-  if(r.flip>0){
+  if(r.flip>0&&profile.skin!==7){
     const spin=1-r.flip/.34;
     const turn=spin*Math.PI*2*(r.flipDirection||1)*r.face;
     ctx.save();
@@ -2727,7 +2716,6 @@ const crouchFrames=[
   [41,273,128,163],[249,273,156,163],[490,264,110,172],[675,273,185,163]
 ];
 function drawPlayer(r){
-  if(drawCrowBurstPose(r)||dressedPose(r))return;
   if((r.slam||r.kneeHeld||r.knee>r.time)&&poundArt.naturalWidth){
     ctx.save();ctx.translate(r.x,r.y);ctx.scale(r.face,1);
     if(r.slam){
@@ -2737,6 +2725,7 @@ function drawPlayer(r){
     }else ctx.drawImage(poundArt,698,65,500,475,-32,-58,64,60);
     ctx.restore();return;
   }
+  if(drawCrowBurstPose(r))return;
   if(drawMoonFlagPose(r))return;
   if(avatarPose(r))return;
   if(r.crawling&&!r.attack&&!r.throwAnim&&!r.grapple&&!r.jumps&&!r.climbing&&crouchArt.naturalWidth){
@@ -2980,8 +2969,6 @@ const poundArt=new Image();
 const assetLoads=[
   ()=>preload(stormAtlas,'bell-storm.webp'),
   ...castLoads(),
-  ()=>preload(emmyUltra,'emmy-ultra.webp'),
-  ...poseLoads(),
   ()=>preload(awakenedArt,'awakened.webp'),
   ()=>preload(silverX,'silver-x.webp'),
   ()=>preload(crouchArt,'x-crouch.webp'),
