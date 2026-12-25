@@ -51,7 +51,22 @@ function dressedPose(r,storm=-1){
   if(!im?.naturalWidth)return false;
   const [ix,iy,iw,ih]=frames[j];
   const row=(emmy?9:0)+(s>=3?s-2:0);
-  if(illustratedPose(r,storm,row))return true;
+  if(storm<0&&r.grapple){drawRopePlayer(r);return true}
+  if(storm<0&&r.flagPose&&onMoon(r)&&contactArt.naturalWidth){
+    const elapsed=r.time-r.flagPose.start;
+    ctx.save();
+    ctx.translate(r.x,r.y);
+    ctx.scale(r.face,1);
+    if(elapsed<.32)drawContact(row,2,92,33,0);
+    else if(elapsed<.79)drawContact(row,3,70,33,0);
+    else{
+      drawLunarFlag({x:33,y:0});
+      art(im,frames,j,0,0,84,0);
+    }
+    ctx.restore();
+    return true;
+  }
+  if(!r.flagPose&&illustratedPose(r,storm,row))return true;
   const punch=costumeAction(s,emmy,0),kick=costumeAction(s,emmy,1);
   const sleeveY=[0,69,72,80,72,73,69,70,73,0,63,65,72,65,60,62,63,65][row];
   const kneeY=[0,99,100,106,101,98,103,99,100,0,85,85,92,83,85,85,87,88][row];
@@ -320,7 +335,15 @@ const poseWindows=[null,[[26,3,108,154,0.454,0.702,0.19],[204,3,72,154,0.473,0.8
 // Atlas order matches the shop. Sprite body and hand anchors are measured
 // at export so a long coat, wing, or extended arm never sets the pivot.
 const gaitImages=poseWindows.map(()=>new Image());
-const poseLoads=()=>gaitImages.slice(1).map((im,i)=>()=>preload(im,'motion-'+(i+1)+'.webp'));
+const contactArt=new Image();
+// Shop order. Columns are hang, reach, carry and plant.
+// Final coordinate is the hand or shaft offset in units of frame height.
+const contactFrames=[[[6,6,87.4719,180,0.3152],[198,6,159.2839,180,0.8248],[390,6,127.5377,180,0.4899],[582,6,180,175.7015,0.7584]],[[6,198,116,180,0.4268],[198,198,165,180,0.8589],[390,198,141.5578,180,0.5653],[582,198,180,168.6533,0.7982]],[[6,390,106.5922,180,0.4166],[198,390,163.9695,180,0.8509],[390,390,137.0352,180,0.5377],[582,390,180,172.1053,0.7737]],[[6,582,124.5763,180,0.4938],[198,582,158.0153,180,0.8143],[390,582,149.2462,180,0.608],[582,582,180,171.6035,0.7798]],[[6,774,126.7669,180,0.6137],[198,774,146.9118,180,0.7665],[390,774,151.8224,180,0.6519],[582,774,180,160.3279,0.8742]],[[6,966,83.1522,180,0.3488],[198,966,142.8501,180,0.7456],[390,966,114.3925,180,0.4463],[582,966,180,176.2162,0.773]],[[6,1158,97.7005,180,0.433],[198,1158,137.3333,180,0.7129],[390,1158,114.8131,180,0.4463],[582,1158,180,174.6429,0.773]],[[6,1350,116.3298,180,0.5032],[198,1350,137.6471,180,0.7155],[390,1350,127.0093,180,0.5117],[582,1350,180,171.5789,0.7914]],[[6,1542,72.931,180,0.207],[198,1542,133.5338,180,0.6885],[390,1542,130.3302,180,0.5071],[582,1542,164.4828,180,0.6523]],[[6,1734,79.8305,180,0.2484],[198,1734,145.736,180,0.7524],[390,1734,126.8852,180,0.5035],[582,1734,173.7931,180,0.7069]],[[6,1926,90.9524,180,0.2979],[198,1926,129.5285,180,0.666],[390,1926,132.7869,180,0.5386],[582,1926,180,175.4749,0.7536]],[[6,2118,95.625,180,0.3737],[198,2118,135.2261,180,0.6946],[390,2118,131.5222,180,0.5222],[582,2118,174.8424,180,0.6963]],[[6,2310,98.7744,180,0.3764],[198,2310,136.087,180,0.7046],[390,2310,123.0657,180,0.4915],[582,2310,175.0909,180,0.7273]],[[6,2502,103.6228,180,0.431],[198,2502,141.8978,180,0.7349],[390,2502,143.4719,180,0.6039],[582,2502,180,159.7319,0.8822]],[[6,2694,131.831,180,0.5569],[198,2694,139.9511,180,0.7248],[390,2694,135.3285,180,0.5547],[582,2694,174.5289,180,0.7234]],[[6,2886,106.4063,180,0.4008],[198,2886,135.2195,180,0.6994],[390,2886,128.7591,180,0.5207],[582,2886,180,177.2973,0.7744]],[[6,3078,99.878,180,0.3975],[198,3078,143.76,180,0.7512],[390,3078,122.5424,180,0.5099],[582,3078,180,172.5673,0.8146]]];
+function drawContact(row,column,size,x,y){
+  const [sx,sy,w,h,anchor]=contactFrames[row-1][column];
+  ctx.drawImage(contactArt,sx,sy,w,h,x-anchor*size,y-(column<2?size*.05:size),w*size/h,size);
+}
+const poseLoads=()=>[()=>preload(contactArt,'contacts.webp'),...gaitImages.slice(1).map((im,i)=>()=>preload(im,'motion-'+(i+1)+'.webp'))];
 function illustratedPose(r,storm,row){
   const sheet=gaitImages[row];
   if(!sheet?.naturalWidth)return false;
@@ -334,7 +357,7 @@ function illustratedPose(r,storm,row){
   const step=r.step||0,cycle=Math.floor(step)%4,phase=step*Math.PI/2;
   // Precision contact poses still use the articulated outfit renderer.
   if(storm===3||storm===5||r.slam||attack?.type==='weapon'||low&&(attack||cast)||rope&&cast)return false;
-  let i=0,h=84,y=0,x=0,angle=0,flagY=0,hand=false;
+  let i=0,h=84,y=0,x=0,angle=0;
   if(storm>=0){
     i=storm===2||storm===4?15:10;
     h=i===10?73:84;y=-10+Math.sin(t*5)*2;
@@ -343,12 +366,6 @@ function illustratedPose(r,storm,row){
   }else if(charging||r.kneeHeld||r.knee>t){
     i=8;h=55;y=charging?-14:0;angle=charging?.1:0;
   }else if(burst){i=10;h=75}
-  else if(planting>=0){
-    const press=clamp((planting-.28)/.28,0,1);
-    flagY=-23*(1-press);
-    if(planting<.94){i=15;h=84;hand=true}
-    else i=3;
-  }else if(rope){i=11;h=rope.vertical?77:72}
   else if(r.climbing){i=14;h=91;y=Math.sin(step*Math.PI)*1.8}
   else if(flip){i=8;h=61;y=-8}
   else if(attack||cast){
@@ -371,19 +388,10 @@ function illustratedPose(r,storm,row){
   const [sx,sy,w,height,pivot,fx,fy]=poseWindows[row][i],width=w*h/height;
   const face=(storm===4?r.castFace:null)||cast?.face||attack?.face||charging?.face||(burst&&r.crowBurstPose.face)||r.face;
   ctx.save();
-  if(i===11){
-    const grip=ropeGrip(r);
-    ctx.translate(grip.x,grip.y);ctx.rotate(grip.angle);ctx.scale(face,1);
-    y=h-4;
-  }else{
+  {
     ctx.translate(r.x,r.y);ctx.scale(r.climbing&&storm<0?(Math.floor(step)%2?-1:1):face,1);
   }
   if(r.inv>0&&!r.respawn&&Math.floor(clock*22)%2)ctx.globalAlpha*=.5;
-  if(planting>=0)drawLunarFlag({x:33,y:flagY});
-  if(hand){
-    x=33-width*(.94-pivot);
-    angle=flagY*.006;
-  }
   if(flip)rotatePlayerPose(flipRotation(r));
   else if(angle)rotatePlayerPose(angle);
   const left=x-width*pivot,top=y-h;

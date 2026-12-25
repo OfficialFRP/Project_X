@@ -259,12 +259,12 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="expansion-portraits.js"></script>
 <script src="expansion.js?v=broken-nest1"></script>
 <script src="cast-motion.js?v=vesper1"></script>
-<script src="features.js?v=ci-icon2"></script>
+<script src="features.js?v=grips1"></script>
 <script src="story-mode.js?v=broken-nest1"></script>
 <script src="avatar-art.js"></script>
 <script src="city-map.js"></script>
 <script src="avatar.js?v=districts2"></script>
-<script src="wardrobe.js?v=2"></script>
+<script src="wardrobe.js?v=grips1"></script>
 <script src="shop-sprites.js"></script>
 <script src="boss-effects.js"></script>
 <script src="motion-costumes-a.js?v=orb"></script>
@@ -2558,7 +2558,7 @@ function drawRopePlayer(r){
   const h=ropeGrip(r);
   ctx.save();
   ctx.translate(h.x,h.y);
-  ctx.rotate(h.angle);
+  ctx.rotate(h.angle*.33);
   ctx.scale(r.face,1);
   ctx.filter=skins[profile.skin]?.filter||'none';
   const height=r.grapple.vertical?75:72-5*Math.min(1,(Math.abs(r.vx)+r.airTrick*800)/380);
@@ -2574,8 +2574,17 @@ function drawRopePlayer(r){
 }
 function drawGrapplePose(r,height){
   const speed=Math.hypot(r.vx,r.vy*.6);
-  const swinging=!r.grapple.vertical&&speed>=150;
+  const swinging=!r.grapple.vertical&&(speed>=150||Math.abs(r.x-r.grapple.x)>=.48*r.grapple.length);
   const emmy=profile.avatar==='emmy'&&emmyAvailable(),skin=profile.skin;
+  const row=(emmy?9:0)+(skin>=3?skin-2:0);
+  if(row&&contactArt.naturalWidth){
+    drawContact(row,swinging?1:0,swinging?70:65,0,0);
+    if(r.masked&&skin!==5){
+      const mx=swinging?-8:1;
+      line("#191527",5,[mx-4,23],[mx+4,22]);
+    }
+    return;
+  }
   const motion=swingSprite(r);
   const refined=rewardMotionFrame(skin,emmy,swinging?3:2);
   if(refined?.[0].naturalWidth){

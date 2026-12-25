@@ -294,6 +294,12 @@ function drawDialoguePortraits(root){
 }
 // Key illustrations by chapter and beat so inserting slides preserves the pairing.
 const storyboardArt={
+  '0/clue/0':'story-11.webp',
+  '0/trace/0':'story-14.webp',
+  '1/clue/0':'story-21.webp',
+  '1/trace/0':'story-24.webp',
+  '5/mini-entry/0':'story-62.webp',
+  '7/clue/0':'story-85.webp',
   '2/clue/0':'story-31.webp',
   '2/trace/0':'story-34.webp',
   '3/clue/0':'story-41.webp',
