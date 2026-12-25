@@ -14,7 +14,7 @@ const chapters=[
    boss:{name:'Calder',hp:690,hit:38,ranged:26,area:44,speed:102,reach:85,height:166,weakness:1,desc:'Develops and smuggles weapons through the harbor. Kiln keeps his docks secure.'}},
   {title:'Neon Veil',district:'Theatre district',color:'#ed90e7',x:31,y:28,activity:'Human trafficking and sexual exploitation',mini:2,
    intro:'Under the marquees and hotel lights, Seraph’s people use service corridors to move captives unseen. X heads for the entrance listed in the manifest.',
-   dialogue:[['Informant','Emmy got the others to the stairwell before they moved her. I saw her take one of their access cards.'],['X','Get the survivors somewhere safe. I’ll follow the card’s last access log.']],
+   dialogue:[['Informant','I saw the girl lead the others to the stairwell before they moved her. I saw her take one of their access cards.'],['X','Get the survivors somewhere safe. I’ll follow the card’s last access log.']],
    outro:'The access log shows Emmy’s card was used inside the downtown data campus.',
    enemy:{name:'Veil Fixer',hp:82,hit:20,speed:117,reach:47,weakness:0,desc:'Moves captives through the district and erases the paper trail.'},
    boss:{name:'Seraph',hp:660,hit:35,ranged:24,area:37,speed:132,reach:76,height:153,weakness:0,desc:'Runs the syndicate’s trafficking operation. Relay controls the theatre district exits.'}},
