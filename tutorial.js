@@ -27,7 +27,7 @@ const lessons=[
  ['drop','Drop through','↓ × 2','You can slip down through a ledge.','Drop one level','On a platform, tap Down twice quickly. Use Enter to get onto a ledge first.',r=>!!r.dropPlatform],
  ['ladder','Ladders','W / ↓','The ladder is your quiet way up.','Climb a ladder','Stand at a ladder on the back edge and hold W to climb. Use Down to descend. Up jumps when standing on a ledge.',r=>r.climbing],
  ['grapple','Grapple','G · Space','Hook a higher anchor. Swing and jump away.','Attach the grapple','Near a building, face an anchor and press G. Use Left or Right to swing, Up or Down to adjust the rope and Space to jump off.',r=>!!r.grapple],
- ['mask','Mask up','M','There you are, X. Ready to try Hostile?','Toggle your mask','Press M to toggle your mask. Civil and Hostile can be switched anytime. P pauses, F toggles fullscreen and E returns to the menu.',(r,t)=>r.masked!==t.mask]
+ ['mask','Mask up','M','There you are, X. Ready to try Hostile?','Cycle your look','Press M for Mask Up, then cycle through unlocked skins and back to Original. Civil and Hostile can be switched anytime. P pauses, F toggles fullscreen and E returns to the menu.',(r,t)=>r.masked!==t.mask||profile.skin!==t.skin]
 ];
 function dismissBubble(){
   if(!run)return;
@@ -85,7 +85,7 @@ function beginLesson(index){
   dismissBubble();
   if(index>=lessons.length){freePractice();return;}
   t.lowDistance=0;t.lastX=r.x;t.kills=r.defeated;
-  t.index=index;t.free=false;t.start=r.x;t.depth=depth(r);t.deck=profile.deck;t.mask=r.masked;
+  t.index=index;t.free=false;t.start=r.x;t.depth=depth(r);t.deck=profile.deck;t.mask=r.masked;t.skin=profile.skin;
   t.charged=t.healed=t.burstDone=t.complete=false;
   const [id,name,key,text,goal]=lessons[index];
   if(id==='heal'){

@@ -238,7 +238,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <section><aside id="moveList"></aside><article id="guideDetail"><button id="detailBack">‹ All moves</button><h3 id="moveTitle"></h3><canvas id="demo" width="480" height="240"></canvas><p id="how"></p><button id="tryMove">Practice this move</button></article></section>
 <canvas id="movePop" width="480" height="240" hidden></canvas></dialog>
 <aside id="speech" hidden aria-live="polite"></aside>
-<div id="touch" hidden><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="ArrowDown">Down</button><button data-key="ArrowUp">Up</button><button data-key="KeyW">Climb</button></div><div><button data-key="Space">Jump</button><button data-key="KeyG">Hook</button><button data-key="Enter">Warp</button><button data-key="KeyB">Card</button><button data-key="KeyV">Punch</button><button data-key="KeyC">Kick</button><button data-key="KeyX">Weapon</button><button data-key="KeyZ">Crow</button><button data-key="ShiftLeft" aria-label="Fire crow or hold for crow rain">Fire Crow</button><button data-key="KeyQ">Gear</button><button data-key="KeyT">Deck</button><button data-key="KeyH">Orbs</button><button data-key="KeyN">Use</button><button data-key="KeyM">Mask</button></div></div>
+<div id="touch" hidden><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="ArrowDown">Down</button><button data-key="ArrowUp">Up</button><button data-key="KeyW">Climb</button></div><div><button data-key="Space">Jump</button><button data-key="KeyG">Hook</button><button data-key="Enter">Warp</button><button data-key="KeyB">Card</button><button data-key="KeyV">Punch</button><button data-key="KeyC">Kick</button><button data-key="KeyX">Weapon</button><button data-key="KeyZ">Crow</button><button data-key="ShiftLeft" aria-label="Fire crow or hold for crow rain">Fire Crow</button><button data-key="KeyQ">Gear</button><button data-key="KeyT">Deck</button><button data-key="KeyH">Orbs</button><button data-key="KeyN">Use</button><button data-key="KeyM">Skins</button></div></div>
 <section id="panel" class="loading"><p class="tag">Project_X</p><h2>Initializing…</h2><progress id="loadingProgress" value="0" max="1" aria-label="Game assets loaded"></progress><p id="loadingCount" role="status">Loading game assets</p></section>
 </main>
 <script src="sprites.js"></script>
@@ -307,7 +307,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="crow-burst.js?v=final-four1"></script>
 <script src="morrow.js"></script>
 <script src="awakened.js?v=final-four1"></script>
-<script src="tutorial.js?v=shared-story1"></script>
+<script src="tutorial.js?v=cycle1"></script>
 <script src="district-run.js"></script>
 <script src="shadow-step.js?v=final-four1"></script>
 <script>
@@ -544,7 +544,7 @@ function playAudio(){
     }
   }
 }
-const controls='← → or A/D move · ↑ ↓ street depth · ↑ jump on ledges or at back edge · Space jump · hold ↓ after jump 2+ to slam · release ↓ to move · jump from back edge or grapple for roofs · ↑ / W climb ladder · ↑ or Space multi-jump · S or press ↓ again at front edge to crouch · ↓↓ drop · G grapple two tiers up · Enter anchor teleport · ← / → twice teleport, three times run · B card (hold to charge) · T cycle owned decks · V punch · C kick · X weapon · Z tap swoop / hold block / double tap barrage or scatter when clear · Hold Z + hold second or later jump 0.5s for crow burst · Shift tap fire crow / hold and release crow rain · 1–4 equip / stow weapons · 5–8 decks · M mask · H cycle orbs · N use orb · E end run · P pause · F fullscreen';
+const controls='← → or A/D move · ↑ ↓ street depth · ↑ jump on ledges or at back edge · Space jump · hold ↓ after jump 2+ to slam · release ↓ to move · jump from back edge or grapple for roofs · ↑ / W climb ladder · ↑ or Space multi-jump · S or press ↓ again at front edge to crouch · ↓↓ drop · G grapple two tiers up · Enter anchor teleport · ← / → twice teleport, three times run · B card (hold to charge) · T cycle owned decks · V punch · C kick · X weapon · Z tap swoop / hold block / double tap barrage or scatter when clear · Hold Z + hold second or later jump 0.5s for crow burst · Shift tap fire crow / hold and release crow rain · 1–4 equip / stow weapons · 5–8 decks · M mask / cycle skins · H cycle orbs · N use orb · E end run · P pause · F fullscreen';
 function show(view){
   $('practiceBar').hidden=true;
   if(practiceOwner&&view==='menu'){leavePractice();return;}
@@ -766,7 +766,7 @@ $('panel').addEventListener('click',event=>{
   }
   if(button.dataset.skin!==undefined){
     const skin=Number(button.dataset.skin);
-    if(skinUnlocked(skin)){profile.skin=skin;save();show(page==='characters'?'characters':page==='pause-shop'?'pause-shop':'unlocks');}
+    if(skinUnlocked(skin)){profile.skin=skin;if(run){run.masked=false;run.skinCycle=false}save();show(page==='characters'?'characters':page==='pause-shop'?'pause-shop':'unlocks');}
     return;
   }
   if(button.dataset.viewSkin!==undefined){const i=Number(button.dataset.viewSkin);openSpriteViewer(skins[i].name,skinSprite(i));return;}
@@ -879,6 +879,22 @@ async function toggleFullscreen(){
   } catch {}
   game.classList.add('window-fill');
 }
+function cycleSkin(){
+  // Begin each run or manual outfit change with the original masked look.
+  if(!run.skinCycle||(!run.masked&&profile.skin===0)){
+    profile.skin=0;
+    run.masked=true;
+    unlock('mask');
+  }else{
+    run.masked=false;
+    let next=profile.skin+1;
+    while(next<skins.length&&!skinUnlocked(next))next++;
+    profile.skin=next<skins.length?next:0;
+  }
+  run.skinCycle=true;
+  save();
+  sound('mask');
+}
 function press(code){
   if($('moveGuide').open)return;
   if(code==='KeyJ'&&['play','paused','menu'].includes(mode)){cycleDifficulty();return;}
@@ -901,7 +917,7 @@ function press(code){
     return;
   }
   if(mode==='play'&&run.kneeHeld&&!['KeyP','KeyE'].includes(code))return;
-  if(mode==='play'&&code==='KeyM'){run.masked=!run.masked;if(run.masked)unlock('mask');sound('mask');return;}
+  if(mode==='play'&&code==='KeyM'){cycleSkin();return;}
   if(mode==='play'&&!silverActive(run)&&!run.jumps&&!run.grapple&&(code==='ArrowDown'||code==='KeyS'))tryDrop();
   if(!['play','loading'].includes(mode)&&menuKey(code))return;
   if(mode!=='play'||run.countdown>0||run.gather||run.crowBurst)return;
