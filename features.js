@@ -236,11 +236,14 @@ const extraScenes=[
  {speaker:'Emmy',text:'You came back. Now we get to decide what happens next.',panel:7}
 ];
 function dialoguePortrait(name){
-  // The informant uses the lookout's binoculars sprite. Use its matching portrait.
-  return fullAnimePortrait(name==='Informant'?'Alley lookout':name)||namedSprite(name);
+  return fullAnimePortrait(name)||namedSprite(name);
+}
+function speakerLabel(speaker){
+  return speaker==='Informant'?'Informant "Ci"':speaker;
 }
 function speakerHeadMarkup(speaker){
   const name=speaker.split(',')[0];
+  if(name==='Informant')return '<img class="speaker-head" src="ci.webp" width="46" height="46" alt="">';
   if(!dialoguePortrait(name))return '';
   return '<canvas class="speaker-head" width="144" height="144" data-speaker-head="'+name+'" aria-hidden="true"></canvas>';
 }
@@ -267,7 +270,6 @@ function renderSpeakerHead(canvas,name){
     'Diver Harker':[.55,.32],
     'Engineer Cairn':[.55,.32],
     'Prelate Vesper':[.55,.32],
-    'Informant':[.53,.32]
   })[name]||[.5,.32];
   const crop=Math.min(width,Math.round(height*portion));
   const sx=x+clamp(Math.round(width*center-crop/2),0,width-crop);
@@ -405,8 +407,7 @@ function campaignMarkup(scene,controls,elapsed=''){
     ['ending','thanks'].includes(beat)?'':storySide(scene);
   const rescue=beat==='transition'&&scene.chapter===3?'<p class="rescue-unlock">Emmy is now playable. Select her on the city map or in the pause menu.</p>':'';
   return sceneArt(scene)+'<div class="story-copy"><p class="tag">'+tag+'</p><h2>'+
-    (scene.id==='2/comic/0' ? '<img class="speaker-head" src="ci.webp" alt="">Informant "Ci"' :
-      speakerHeadMarkup(scene.speaker)+(entry?c.title:scene.speaker))+'</h2><p>'+scene.text+'</p>'+
+    speakerHeadMarkup(scene.speaker)+(entry?c.title:speakerLabel(scene.speaker))+'</h2><p>'+scene.text+'</p>'+
     side+rescue+controls+'</div>'+storySlideNumber(scene);
 }
 let boardIndex=0;
@@ -427,7 +428,7 @@ function speech(scene){
 
   const portraitOnly=!!storyboardArt[scene.id];
   const head=run.story&&!portraitOnly?sceneArt(scene):speakerHeadMarkup(scene.speaker);
-  box.innerHTML=(head||'<span aria-hidden="true"></span>')+'<div>'+(run.tutorial?'':storySlideNumber(scene))+'<b>'+(run.story&&!portraitOnly?speakerHeadMarkup(scene.speaker):'')+scene.speaker+'</b><p>'+scene.text+'</p>'+(run.tutorial?'':storySide(scene))+'<small>Space / Enter / tap to skip</small></div>';
+  box.innerHTML=(head||'<span aria-hidden="true"></span>')+'<div>'+(run.tutorial?'':storySlideNumber(scene))+'<b>'+(run.story&&!portraitOnly?speakerHeadMarkup(scene.speaker):'')+speakerLabel(scene.speaker)+'</b><p>'+scene.text+'</p>'+(run.tutorial?'':storySide(scene))+'<small>Space / Enter / tap to skip</small></div>';
   drawDialoguePortraits(box);
   box.hidden=false;
   run.bubble=3;
