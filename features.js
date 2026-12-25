@@ -290,7 +290,25 @@ function drawDialoguePortraits(root){
     canvas.getContext('2d').drawImage(image,x,y,width,height,0,0,width,height);
   }
 }
+// Key illustrations by chapter and beat so inserting slides preserves the pairing.
+const storyboardArt={
+  '2/clue/0':'story-31.webp',
+  '2/trace/0':'story-34.webp',
+  '3/clue/0':'story-41.webp',
+  '3/trace/0':'story-44.webp',
+  '4/clue/0':'story-51.webp',
+  '4/trace/0':'story-54.webp',
+  '5/clue/0':'story-61.webp',
+  '5/trace/0':'story-64.webp',
+  '6/clue/0':'story-71.webp',
+  '6/trace/0':'story-74.webp',
+  '7/trace/0':'story-88.webp',
+  '8/clue/0':'story-97.webp',
+  '8/trace/0':'story-100.webp',
+};
 function sceneArt(scene){
+  const still=storyboardArt[scene.id];
+  if(still)return '<img class="comic-image comic-stage" src="'+still+'" alt="'+chapters[scene.chapter].district+' · '+scene.speaker+'">';
   if(scene.art)return '<img class="comic-image comic-stage" src="'+scene.art+'" alt="'+scene.alt+'">';
   const name=scene.speaker.split(',')[0];
   const chapter=chapters[scene.chapter];
@@ -387,7 +405,8 @@ function campaignMarkup(scene,controls,elapsed=''){
     ['ending','thanks'].includes(beat)?'':storySide(scene);
   const rescue=beat==='transition'&&scene.chapter===3?'<p class="rescue-unlock">Emmy is now playable. Select her on the city map or in the pause menu.</p>':'';
   return sceneArt(scene)+'<div class="story-copy"><p class="tag">'+tag+'</p><h2>'+
-    speakerHeadMarkup(scene.speaker)+(entry?c.title:scene.speaker)+'</h2><p>'+scene.text+'</p>'+
+    (scene.id==='2/comic/0' ? '<img class="speaker-head" src="ci.webp" alt="">Informant "Ci"' :
+      speakerHeadMarkup(scene.speaker)+(entry?c.title:scene.speaker))+'</h2><p>'+scene.text+'</p>'+
     side+rescue+controls+'</div>'+storySlideNumber(scene);
 }
 let boardIndex=0;
@@ -406,8 +425,9 @@ function speech(scene){
   const box=$('speech');
   if(run.story&&run.bubble>0){(run.story.pendingSpeech??=[]).push(scene);return;}
 
-  const head=run.story?sceneArt(scene):speakerHeadMarkup(scene.speaker);
-  box.innerHTML=(head||'<span aria-hidden="true"></span>')+'<div>'+(run.tutorial?'':storySlideNumber(scene))+'<b>'+(run.story?speakerHeadMarkup(scene.speaker):'')+scene.speaker+'</b><p>'+scene.text+'</p>'+(run.tutorial?'':storySide(scene))+'<small>Space / Enter / tap to skip</small></div>';
+  const portraitOnly=!!storyboardArt[scene.id];
+  const head=run.story&&!portraitOnly?sceneArt(scene):speakerHeadMarkup(scene.speaker);
+  box.innerHTML=(head||'<span aria-hidden="true"></span>')+'<div>'+(run.tutorial?'':storySlideNumber(scene))+'<b>'+(run.story&&!portraitOnly?speakerHeadMarkup(scene.speaker):'')+scene.speaker+'</b><p>'+scene.text+'</p>'+(run.tutorial?'':storySide(scene))+'<small>Space / Enter / tap to skip</small></div>';
   drawDialoguePortraits(box);
   box.hidden=false;
   run.bubble=3;
