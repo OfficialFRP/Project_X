@@ -314,6 +314,8 @@ const storyboardArt={
   '6/trace/0':'story-74.webp',
   '7/trace/0':'story-88.webp',
   '8/clue/0':'story-97.webp',
+  '8/ending/0':'story-109.webp',
+  '8/thanks/0':'story-110.webp',
   '8/trace/0':'story-100.webp',
 };
 function sceneArt(scene){
