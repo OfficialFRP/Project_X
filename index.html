@@ -264,7 +264,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="avatar-art.js"></script>
 <script src="city-map.js"></script>
 <script src="avatar.js?v=districts2"></script>
-<script src="wardrobe.js?v=1"></script>
+<script src="wardrobe.js?v=2"></script>
 <script src="shop-sprites.js"></script>
 <script src="boss-effects.js"></script>
 <script src="motion-costumes-a.js?v=orb"></script>
@@ -2972,6 +2972,7 @@ const assetLoads=[
   ()=>preload(stormAtlas,'bell-storm.webp'),
   ...castLoads(),
   ()=>preload(emmyUltra,'emmy-ultra.webp'),
+  ...poseLoads(),
   ()=>preload(awakenedArt,'awakened.webp'),
   ()=>preload(silverX,'silver-x.webp'),
   ()=>preload(crouchArt,'x-crouch.webp'),
