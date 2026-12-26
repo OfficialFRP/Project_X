@@ -263,7 +263,7 @@ main:fullscreen,main.window-fill{display:block;width:100vw;height:100dvh;max-wid
 <script src="story-mode.js?v=broken-nest1"></script>
 <script src="avatar-art.js"></script>
 <script src="city-map.js"></script>
-<script src="avatar.js?v=districts2"></script>
+<script src="avatar.js?v=low-poses1"></script>
 <script src="shop-sprites.js"></script>
 <script src="boss-effects.js"></script>
 <script src="motion-costumes-a.js?v=orb"></script>
@@ -1881,7 +1881,7 @@ function respawnX(){
 }
 function update(dt,countdownDt=dt){
   const r=run;
-  if(tickCountdown(r,countdownDt))return;
+  if(tickCountdown(r,countdownDt))return refreshRunHud(r);
   r.time+=dt;
   if(r.hp>0)r.hp=Math.min(MAX_HEALTH,r.hp+MAX_HEALTH*.025*dt);
   if(activeOrb(r)==='green')healPlayer(10*dt);
@@ -2003,6 +2003,9 @@ function update(dt,countdownDt=dt){
   r.shots=r.shots.filter(s=>s.t>0);
   r.fx=r.fx.filter(f=>f.t>0);
   if(r.story){updateStory();if(mode!=='play')return;}else if(r.survival){updateSurvival(r);if(mode!=='play')return;}else if(!r.tutorial&&r.y>-900)startBoss();
+  refreshRunHud(r);
+}
+function refreshRunHud(r){
   const boss=r.arena?.boss||r.story?.boss||r.survival&&r.enemies.find(isSovereign)||r.survival&&r.enemies.find(e=>e.boss);
   $('bossHud').hidden=!boss;
   showBossMeters(boss);
@@ -2028,7 +2031,7 @@ function update(dt,countdownDt=dt){
   $('hudKOs').textContent='KOs '+(r.defeated+r.bossDefeated);
   $('hudBosses').textContent='Bosses '+r.bossDefeated;
   $('hudMoney').textContent='$'+r.cash;
-  $('hudDistance').textContent=r.tutorial?Math.floor((r.x-135)/12)+' / 500 m':r.story?storyObjective(r.story):r.survival?survivalStatus(r):r.distance+' m · '+chapters[districtAt((r.x-135)/12)].title+' · '+r.fragments+'/3 fragments';
+  $('hudDistance').textContent=r.tutorial?Math.floor((r.x-135)/12)+' / 500 m':r.story?storyObjective(r.story):r.survival?(r.countdown>0?'Survival · Get ready':survivalStatus(r)):r.distance+' m · '+chapters[districtAt((r.x-135)/12)].title+' · '+r.fragments+'/3 fragments';
   $('hudStatus').textContent=[silverActive(r)?'Awakened '+Math.ceil(r.silverUntil-r.time)+'s · B Arc · V Storm · C Electric Smash':'',r.gather?'Converging':r.crowBurst?(crowBurstProgress(r)>=1?(silverReady(r)?'Awakened · 100% · Release jump':'Crow burst ready · Release jump'):'Crow burst '+Math.floor(crowBurstProgress(r)*100)+'%'):r.crowGuard?'Crow Block':'',r.masked?'Mask Up':'',meter.replace(/^ · /,''),r.notice?.t>0?r.notice.text:'',onMoon(r)?'Hold B to plant a flag':canReachSky()&&r.y<CLOUD_LINE+650?'Altitude '+Math.floor((street-r.y)/12)+' m':''].filter(Boolean).join(' · ');
 
 }
@@ -2742,14 +2745,24 @@ function drawPlayer(r){
   if(drawCrowBurstPose(r))return;
   if(drawMoonFlagPose(r))return;
   if(avatarPose(r))return;
-  if(r.crawling&&!r.attack&&!r.throwAnim&&!r.grapple&&!r.jumps&&!r.climbing&&crouchArt.naturalWidth){
-    const lift=r.crouchLift||0;
+  // Keep the crouched body through windup, throws and weapon swings.
+  const lowAttack=r.attack?.low&&(!r.attack.landed||r.attack.type==='weapon');
+  const lowPose=lowAttack||r.throwAnim?.low;
+  if((lowPose||r.crawling&&!r.attack&&!r.throwAnim&&!r.jumps)&&!r.grapple&&!r.climbing&&crouchArt.naturalWidth){
+    const lift=lowPose?0:r.crouchLift||0;
     const pose=lift>.15?[1,2,3,2][Math.floor(r.step)%4]:0;
     const i=pose+(r.masked?4:0),height=47+lift*(pose===2?10:8);
     const [, ,w,h]=crouchFrames[i];
-    ctx.save();ctx.translate(r.x,r.y);ctx.scale(r.face,1);
+    ctx.save();ctx.translate(r.x,r.y);ctx.scale(r.attack?.face||r.throwAnim?.face||r.face,1);
     ctx.filter=skins[profile.skin]?.filter||'none';
     art(crouchArt,crouchFrames,i,(w/2-[53,65,34,77][pose])*height/h,0,height);
+    if(r.throwAnim?.low){
+      const hand=r.throwAnim.released?35:16;
+      line('#171221',10,[4,-28],[16,-22],[hand,-26]);
+      line('#eee7ec',6,[4,-28],[16,-22],[hand,-26]);
+      if(!r.throwAnim.released)box(hand,-31,6,9,'#f7e8ff',null);
+    }
+    if(lowAttack&&r.attack.type==='weapon')drawWeaponStroke(r.attack);
     ctx.restore();return;
   }
   const attack=r.attack, cast=r.throwAnim;
